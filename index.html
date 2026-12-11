@@ -3,15 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VMS — Visitor Management System</title>
-  <!-- Tailwind CSS -->
+  <title>VMS UPDL BJB — Visitor Management System</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Alpine.js -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-  <!-- Tom Select (Searchable Dropdown + Create Option) -->
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     [x-cloak] { display: none !important; }
@@ -34,52 +30,68 @@
   </div>
 
   <div class="min-h-screen flex flex-col md:flex-row">
-    <!-- Sidebar Navigation -->
-    <aside class="w-full md:w-64 bg-white border-r border-slate-200 flex-shrink-0 no-print">
-      <div class="p-6 border-b border-slate-100 flex items-center justify-between">
-        <div>
-          <h1 class="text-xl font-bold tracking-tight text-indigo-600">VMS<span class="text-slate-800">Pro</span></h1>
-          <p class="text-xs text-slate-400">Visitor Management System</p>
+    <!-- Collapsible Sidebar Navigation -->
+    <aside :class="sidebarCollapsed ? 'md:w-20' : 'md:w-64'"
+      class="w-full bg-white border-r border-slate-200 flex-shrink-0 transition-all duration-300 flex flex-col no-print">
+      
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between min-h-[72px]">
+        <div x-show="!sidebarCollapsed" class="overflow-hidden whitespace-nowrap">
+          <h1 class="text-lg font-bold tracking-tight text-indigo-700">VMS <span class="text-slate-800">UPDL BJB</span></h1>
+          <p class="text-[11px] text-slate-400">Visitor Management System</p>
         </div>
-        <button @click="fetchData()" title="Refresh Data" class="p-2 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-50">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        <div x-show="sidebarCollapsed" class="mx-auto font-extrabold text-indigo-700 text-sm">BJB</div>
+
+        <button @click="toggleSidebar()" title="Collapse / Expand Menu"
+          class="p-2 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition">
+          <i :data-lucide="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <nav class="p-4 space-y-1">
+      <nav class="p-3 space-y-1 flex-1">
         <template x-for="item in menus" :key="item.id">
           <button @click="switchMenu(item.id)"
-            :class="activeMenu === item.id ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-50'"
-            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-colors">
-            <i :data-lucide="item.icon" class="w-4 h-4"></i>
-            <span x-text="item.label"></span>
+            :title="sidebarCollapsed ? item.label : ''"
+            :class="[
+              activeMenu === item.id ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-50',
+              sidebarCollapsed ? 'justify-center px-2' : 'px-3.5'
+            ]"
+            class="w-full flex items-center gap-3 py-2.5 rounded-lg text-sm transition-colors">
+            <i :data-lucide="item.icon" class="w-4 h-4 flex-shrink-0"></i>
+            <span x-show="!sidebarCollapsed" class="truncate" x-text="item.label"></span>
           </button>
         </template>
       </nav>
+
+      <div class="p-3 border-t border-slate-100">
+        <button @click="fetchData()" :title="sidebarCollapsed ? 'Sync Database' : ''"
+          :class="sidebarCollapsed ? 'justify-center' : 'px-3.5'"
+          class="w-full flex items-center gap-3 py-2 text-xs text-slate-500 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4 flex-shrink-0"></i>
+          <span x-show="!sidebarCollapsed">Sinkronkan Data</span>
+        </button>
+      </div>
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+    <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
 
       <!-- ==================== 1. DASHBOARD ==================== -->
       <section x-show="activeMenu === 'dashboard'" x-cloak>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Dashboard Operasional</h2>
-            <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan tanggal ' + todayStr"></p>
+            <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan VMS UPDL BJB tanggal ' + todayStr"></p>
           </div>
           <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
             <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rekap Hari Ini
           </button>
         </div>
 
-        <!-- Print Header (Only visible when printed) -->
         <div class="hidden print-only mb-6 border-b pb-4">
-          <h1 class="text-xl font-bold">LAPORAN REKAPITULASI PENGUNJUNG HARIAN</h1>
+          <h1 class="text-xl font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
           <p class="text-sm text-slate-600" x-text="'Tanggal Cetak: ' + todayStr"></p>
         </div>
 
-        <!-- Stat Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Pengunjung Hari Ini</p>
@@ -103,9 +115,8 @@
           </div>
         </div>
 
-        <!-- Resume Table Hari Ini -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+          <div class="px-6 py-4 border-b border-slate-100">
             <h3 class="font-semibold text-slate-800">Resume Tamu Hari Ini</h3>
           </div>
           <div class="overflow-x-auto">
@@ -150,12 +161,10 @@
       <section x-show="activeMenu === 'checkin'" x-cloak>
         <div class="mb-6">
           <h2 class="text-2xl font-bold text-slate-900">Form Check-In Pengunjung</h2>
-          <p class="text-sm text-slate-500">Lengkapi data tamu di bawah ini sebelum memasuki area.</p>
+          <p class="text-sm text-slate-500">Lengkapi data tamu sebelum memasuki area UPDL BJB.</p>
         </div>
 
         <form @submit.prevent="submitCheckin" class="bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
-          
-          <!-- Kategori Pengunjung Toggle -->
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-2">Kategori Pengunjung</label>
             <div class="grid grid-cols-2 gap-3 max-w-md">
@@ -169,7 +178,7 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Nama (Input Biasa vs Dropdown Siswa) -->
+            <!-- Nama -->
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap *</label>
               <template x-if="form.kategori === 'Umum'">
@@ -178,15 +187,29 @@
                   class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
               </template>
               <div x-show="form.kategori === 'Siswa Diklat'">
-                <select id="select-siswa" placeholder="Cari nama atau NIS siswa..."></select>
+                <select id="select-siswa" placeholder="Cari nama atau NIS/NIP siswa..."></select>
               </div>
             </div>
 
-            <!-- Institusi -->
+            <!-- Institusi + Jenis Institusi (Jika Baru) -->
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">Asal Institusi / Perusahaan *</label>
               <div x-show="form.kategori === 'Umum'">
                 <select id="select-institusi" placeholder="Pilih atau ketik institusi baru..."></select>
+                <!-- Muncul otomatis jika mengetik institusi baru -->
+                <div x-show="form.isNewInstitusi" class="mt-2 p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg">
+                  <label class="block text-xs font-semibold text-indigo-800 mb-1">Institusi Baru — Pilih Jenis Institusi *</label>
+                  <select x-model="form.jenisInstitusi" :required="form.isNewInstitusi"
+                    class="w-full rounded-md border-indigo-200 bg-white border px-2.5 py-1.5 text-xs">
+                    <option value="">-- Pilih Jenis Institusi --</option>
+                    <option value="INTERNAL PLN">INTERNAL PLN</option>
+                    <option value="ANAK PERUSAHAAN PLN">ANAK PERUSAHAAN PLN</option>
+                    <option value="INSTANSI PEMERINTAH">INSTANSI PEMERINTAH</option>
+                    <option value="BUMN / SWASTA">BUMN / SWASTA</option>
+                    <option value="AKADEMISI / PENDIDIKAN">AKADEMISI / PENDIDIKAN</option>
+                    <option value="MASYARAKAT UMUM">MASYARAKAT UMUM</option>
+                  </select>
+                </div>
               </div>
               <template x-if="form.kategori === 'Siswa Diklat'">
                 <input type="text" x-model="form.institusi" readonly
@@ -194,7 +217,7 @@
               </template>
             </div>
 
-            <!-- Jenis & Nomor Identitas -->
+            <!-- Identitas -->
             <div class="grid grid-cols-3 gap-3">
               <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">Identitas *</label>
@@ -202,7 +225,7 @@
                   <option value="KTP">KTP</option>
                   <option value="SIM">SIM</option>
                   <option value="PASPOR">Paspor</option>
-                  <option value="KARTU PELAJAR">Kartu Pelajar</option>
+                  <option value="KARTU PELAJAR">Kartu Pelajar / ID</option>
                 </select>
               </div>
               <div class="col-span-2">
@@ -212,7 +235,7 @@
               </div>
             </div>
 
-            <!-- Kontak HP & Email -->
+            <!-- Kontak -->
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-sm font-medium text-slate-700 mb-1">No. HP / WhatsApp *</label>
@@ -226,11 +249,24 @@
               </div>
             </div>
 
-            <!-- Tujuan Kunjungan -->
+            <!-- Tujuan Kunjungan + Bidang (Jika Baru) -->
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">Tujuan Kunjungan *</label>
               <div x-show="form.kategori === 'Umum'">
                 <select id="select-tujuan" placeholder="Pilih atau ketik tujuan baru..."></select>
+                <!-- Muncul otomatis jika mengetik tujuan baru -->
+                <div x-show="form.isNewTujuan" class="mt-2 p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg">
+                  <label class="block text-xs font-semibold text-indigo-800 mb-1">Tujuan Baru — Pilih Bidang Terkait *</label>
+                  <select x-model="form.bidang" :required="form.isNewTujuan"
+                    class="w-full rounded-md border-indigo-200 bg-white border px-2.5 py-1.5 text-xs">
+                    <option value="">-- Pilih Bidang --</option>
+                    <option value="PENYELENGGARAAN DIKLAT">PENYELENGGARAAN DIKLAT</option>
+                    <option value="PERENCANAAN & EVALUASI">PERENCANAAN & EVALUASI</option>
+                    <option value="KEUANGAN, SDM & UMUM">KEUANGAN, SDM & UMUM</option>
+                    <option value="SARANA & PRASARANA">SARANA & PRASARANA</option>
+                    <option value="MANAJEMEN / PIMPINAN">MANAJEMEN / PIMPINAN</option>
+                  </select>
+                </div>
               </div>
               <template x-if="form.kategori === 'Siswa Diklat'">
                 <input type="text" value="SISWA DIKLAT" readonly
@@ -238,14 +274,14 @@
               </template>
             </div>
 
-            <!-- Jumlah Rombongan -->
+            <!-- Rombongan -->
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">Jumlah Rombongan (Orang) *</label>
               <input type="number" min="1" x-model="form.rombongan" required
                 class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm" />
             </div>
 
-            <!-- Kendaraan & Plat Nomor -->
+            <!-- Kendaraan -->
             <div>
               <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Kendaraan *</label>
               <select x-model="form.kendaraan" @change="if(form.kendaraan === 'Umum') form.platNomor = ''"
@@ -266,7 +302,7 @@
             </div>
           </div>
 
-          <!-- Kamera / Foto Pengunjung -->
+          <!-- Kamera -->
           <div class="border-t border-slate-100 pt-6">
             <label class="block text-sm font-medium text-slate-700 mb-2">Foto Pengunjung</label>
             <div class="flex flex-col sm:flex-row items-start gap-4">
@@ -284,7 +320,7 @@
                   class="px-4 py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg hover:bg-emerald-500">
                   Ambil Foto
                 </button>
-                <p class="text-xs text-slate-400">Foto akan otomatis dikompresi agar cepat tersimpan.</p>
+                <p class="text-xs text-slate-400">Foto otomatis dikompresi agar hemat penyimpanan.</p>
               </div>
             </div>
           </div>
@@ -309,7 +345,6 @@
           </button>
         </div>
 
-        <!-- Filter Bar -->
         <div class="bg-white p-4 rounded-xl border border-slate-200 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">Dari Tanggal</label>
@@ -333,7 +368,6 @@
           </div>
         </div>
 
-        <!-- Table Data Pengunjung -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -376,17 +410,14 @@
                         class="px-2.5 py-0.5 rounded-full text-xs font-medium" x-text="row.Status"></span>
                     </td>
                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                      <!-- Tombol Checkout -->
                       <button x-show="row.Status === 'AKTIF'" @click="doCheckout(row.ID_Kunjungan)"
                         class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-xs font-medium">
                         Checkout
                       </button>
-                      <!-- Tombol WA Checkin -->
                       <a :href="generateWaLink(row, 'checkin')" target="_blank"
                         class="inline-block px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded text-xs font-medium">
                         WA In
                       </a>
-                      <!-- Tombol WA Checkout -->
                       <a x-show="row.Status === 'SELESAI'" :href="generateWaLink(row, 'checkout')" target="_blank"
                         class="inline-block px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded text-xs font-medium">
                         WA Out
@@ -402,31 +433,58 @@
 
       <!-- ==================== 4. MASTER INSTITUSI ==================== -->
       <section x-show="activeMenu === 'institusi'" x-cloak>
-        <h2 class="text-2xl font-bold text-slate-900 mb-6">Master Institusi</h2>
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-900">Master Institusi</h2>
+          <p class="text-sm text-slate-500">Nama institusi bersifat unik (tidak boleh ada duplikat).</p>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4 h-fit">
             <h3 class="font-semibold text-slate-800">Tambah Institusi</h3>
-            <form @submit.prevent="addSingleMaster('Master_Institusi', newInstitusi); newInstitusi=''" class="space-y-3">
-              <input type="text" x-model="newInstitusi" required placeholder="Nama Institusi / Perusahaan"
-                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase" />
-              <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm font-medium">Simpan</button>
+            <form @submit.prevent="submitMasterInstitusi()" class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Institusi *</label>
+                <input type="text" x-model="formInst.nama" required placeholder="Contoh: PT PLN (PERSERO) UIW KALSELTENG"
+                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Institusi *</label>
+                <select x-model="formInst.jenis" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                  <option value="">-- Pilih Jenis --</option>
+                  <option value="INTERNAL PLN">INTERNAL PLN</option>
+                  <option value="ANAK PERUSAHAAN PLN">ANAK PERUSAHAAN PLN</option>
+                  <option value="INSTANSI PEMERINTAH">INSTANSI PEMERINTAH</option>
+                  <option value="BUMN / SWASTA">BUMN / SWASTA</option>
+                  <option value="AKADEMISI / PENDIDIKAN">AKADEMISI / PENDIDIKAN</option>
+                  <option value="MASYARAKAT UMUM">MASYARAKAT UMUM</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Institusi</button>
             </form>
+
             <hr />
-            <h3 class="font-semibold text-slate-800 text-sm">Import Massal (CSV / TXT)</h3>
-            <p class="text-xs text-slate-500">Upload file .csv atau .txt berisi daftar nama institusi (1 nama per baris).</p>
+            <h3 class="font-semibold text-slate-800 text-sm">Import Massal (CSV)</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Format CSV per baris:<br><code class="bg-slate-100 px-1 py-0.5 rounded">NAMA INSTITUSI,JENIS INSTITUSI</code><br>(Data dengan nama yang sudah ada otomatis dilewati).</p>
             <input type="file" accept=".csv,.txt" @change="handleFileImport($event, 'Master_Institusi')" class="text-xs w-full" />
           </div>
 
           <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr><th class="px-6 py-3">ID</th><th class="px-6 py-3">Nama Institusi</th></tr>
+                <tr>
+                  <th class="px-6 py-3">ID</th>
+                  <th class="px-6 py-3">Nama Institusi</th>
+                  <th class="px-6 py-3">Jenis Institusi</th>
+                </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <template x-for="item in db.institusi" :key="item.ID">
                   <tr>
                     <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID"></td>
                     <td class="px-6 py-3 font-medium" x-text="item.Nama_Institusi"></td>
+                    <td class="px-6 py-3">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700" x-text="item.Jenis_Institusi || '-'"></span>
+                    </td>
                   </tr>
                 </template>
               </tbody>
@@ -437,31 +495,57 @@
 
       <!-- ==================== 5. MASTER TUJUAN ==================== -->
       <section x-show="activeMenu === 'tujuan'" x-cloak>
-        <h2 class="text-2xl font-bold text-slate-900 mb-6">Master Tujuan Kunjungan</h2>
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-900">Master Tujuan Kunjungan</h2>
+          <p class="text-sm text-slate-500">Kombinasi antara Tujuan Kunjungan dan Bidang bersifat unik (tidak boleh duplikat).</p>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4 h-fit">
-            <h3 class="font-semibold text-slate-800">Tambah Tujuan</h3>
-            <form @submit.prevent="addSingleMaster('Master_Tujuan', newTujuan); newTujuan=''" class="space-y-3">
-              <input type="text" x-model="newTujuan" required placeholder="Contoh: RAPAT KOORDINASI"
-                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase" />
-              <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded-lg text-sm font-medium">Simpan</button>
+            <h3 class="font-semibold text-slate-800">Tambah Tujuan Kunjungan</h3>
+            <form @submit.prevent="submitMasterTujuan()" class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tujuan Kunjungan *</label>
+                <input type="text" x-model="formTuj.tujuan" required placeholder="Contoh: KOORDINASI JADWAL DIKLAT"
+                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Bidang *</label>
+                <select x-model="formTuj.bidang" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                  <option value="">-- Pilih Bidang --</option>
+                  <option value="PENYELENGGARAAN DIKLAT">PENYELENGGARAAN DIKLAT</option>
+                  <option value="PERENCANAAN & EVALUASI">PERENCANAAN & EVALUASI</option>
+                  <option value="KEUANGAN, SDM & UMUM">KEUANGAN, SDM & UMUM</option>
+                  <option value="SARANA & PRASARANA">SARANA & PRASARANA</option>
+                  <option value="MANAJEMEN / PIMPINAN">MANAJEMEN / PIMPINAN</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Tujuan</button>
             </form>
+
             <hr />
-            <h3 class="font-semibold text-slate-800 text-sm">Import Massal (CSV / TXT)</h3>
-            <p class="text-xs text-slate-500">Upload file .csv atau .txt berisi daftar tujuan (1 tujuan per baris).</p>
+            <h3 class="font-semibold text-slate-800 text-sm">Import Massal (CSV)</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Format CSV per baris:<br><code class="bg-slate-100 px-1 py-0.5 rounded">TUJUAN KUNJUNGAN,BIDANG</code><br>(Kombinasi yang sudah ada otomatis dilewati).</p>
             <input type="file" accept=".csv,.txt" @change="handleFileImport($event, 'Master_Tujuan')" class="text-xs w-full" />
           </div>
 
           <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr><th class="px-6 py-3">ID</th><th class="px-6 py-3">Tujuan Kunjungan</th></tr>
+                <tr>
+                  <th class="px-6 py-3">ID</th>
+                  <th class="px-6 py-3">Tujuan Kunjungan</th>
+                  <th class="px-6 py-3">Bidang</th>
+                </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 <template x-for="item in db.tujuan" :key="item.ID">
                   <tr>
                     <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID"></td>
                     <td class="px-6 py-3 font-medium" x-text="item.Tujuan_Kunjungan"></td>
+                    <td class="px-6 py-3">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700" x-text="item.Bidang || '-'"></span>
+                    </td>
                   </tr>
                 </template>
               </tbody>
@@ -505,11 +589,12 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQJidy6s88deaIRjjNBHaMmSzP85S2uG1mN5YDvPwx0C-AfOC9feRkWT97IWn7zxTggw/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/PASTE_YOUR_WEB_APP_ID_HERE/exec';
 
     function vmsApp() {
       return {
         activeMenu: 'dashboard',
+        sidebarCollapsed: false,
         loading: false,
         loadingText: 'Memuat data...',
         cameraActive: false,
@@ -526,13 +611,13 @@
         db: { pengunjung: [], institusi: [], tujuan: [], siswa: [] },
         form: {
           kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
-          noHp: '', email: '', institusi: '', isNewInstitusi: false,
+          noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
           rombongan: 1, kendaraan: 'Motor', platNomor: '',
-          tujuan: '', isNewTujuan: false, foto: ''
+          tujuan: '', bidang: '', isNewTujuan: false, foto: ''
         },
         filter: { startDate: '', endDate: '', status: 'ALL', search: '' },
-        newInstitusi: '',
-        newTujuan: '',
+        formInst: { nama: '', jenis: '' },
+        formTuj: { tujuan: '', bidang: '' },
         tsInstitusi: null,
         tsTujuan: null,
         tsSiswa: null,
@@ -540,6 +625,11 @@
         async initApp() {
           lucide.createIcons();
           await this.fetchData();
+        },
+
+        toggleSidebar() {
+          this.sidebarCollapsed = !this.sidebarCollapsed;
+          this.$nextTick(() => lucide.createIcons());
         },
 
         switchMenu(id) {
@@ -568,37 +658,46 @@
         },
 
         initDropdowns() {
-          // 1. Dropdown Institusi (Searchable + Create New)
           if (this.tsInstitusi) this.tsInstitusi.destroy();
           this.tsInstitusi = new TomSelect('#select-institusi', {
             create: true,
             valueField: 'Nama_Institusi',
             labelField: 'Nama_Institusi',
-            searchField: 'Nama_Institusi',
+            searchField: ['Nama_Institusi', 'Jenis_Institusi'],
             options: this.db.institusi,
+            render: {
+              option: (data, escape) => `<div class="py-1">
+                <div class="font-medium text-slate-800">${escape(data.Nama_Institusi)}</div>
+                <div class="text-[11px] text-slate-400">${escape(data.Jenis_Institusi || 'Baru')}</div>
+              </div>`
+            },
             onChange: (val) => {
               this.form.institusi = val;
-              const exists = this.db.institusi.some(i => i.Nama_Institusi.toUpperCase() === val.toUpperCase());
-              this.form.isNewInstitusi = !exists && val !== '';
+              const found = this.db.institusi.find(i => i.Nama_Institusi.toUpperCase() === val.toUpperCase());
+              this.form.isNewInstitusi = !found && val !== '';
+              this.form.jenisInstitusi = found ? found.Jenis_Institusi : '';
             }
           });
 
-          // 2. Dropdown Tujuan (Searchable + Create New)
           if (this.tsTujuan) this.tsTujuan.destroy();
+          const tujuanMapped = this.db.tujuan.map(t => ({
+            ...t,
+            displayLabel: `${t.Tujuan_Kunjungan} (${t.Bidang || 'UMUM'})`
+          }));
           this.tsTujuan = new TomSelect('#select-tujuan', {
             create: true,
             valueField: 'Tujuan_Kunjungan',
-            labelField: 'Tujuan_Kunjungan',
-            searchField: 'Tujuan_Kunjungan',
-            options: this.db.tujuan,
+            labelField: 'displayLabel',
+            searchField: ['Tujuan_Kunjungan', 'Bidang'],
+            options: tujuanMapped,
             onChange: (val) => {
               this.form.tujuan = val;
-              const exists = this.db.tujuan.some(t => t.Tujuan_Kunjungan.toUpperCase() === val.toUpperCase());
-              this.form.isNewTujuan = !exists && val !== '';
+              const found = this.db.tujuan.find(t => t.Tujuan_Kunjungan.toUpperCase() === val.toUpperCase());
+              this.form.isNewTujuan = !found && val !== '';
+              this.form.bidang = found ? found.Bidang : '';
             }
           });
 
-          // 3. Dropdown Siswa Diklat
           if (this.tsSiswa) this.tsSiswa.destroy();
           this.tsSiswa = new TomSelect('#select-siswa', {
             create: false,
@@ -623,6 +722,8 @@
           this.form.kategori = kat;
           this.form.nama = '';
           this.form.institusi = '';
+          this.form.isNewInstitusi = false;
+          this.form.isNewTujuan = false;
           this.form.tujuan = kat === 'Siswa Diklat' ? 'SISWA DIKLAT' : '';
           this.$nextTick(() => this.initDropdowns());
         },
@@ -643,7 +744,7 @@
           canvas.width = 320;
           canvas.height = 240;
           canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          this.form.foto = canvas.toDataURL('image/jpeg', 0.6); // Kompresi JPEG 60%
+          this.form.foto = canvas.toDataURL('image/jpeg', 0.6);
           this.stream.getTracks().forEach(track => track.stop());
           this.cameraActive = false;
         },
@@ -665,9 +766,9 @@
               alert('Check-In Berhasil!');
               this.form = {
                 kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
-                noHp: '', email: '', institusi: '', isNewInstitusi: false,
+                noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
                 rombongan: 1, kendaraan: 'Motor', platNomor: '',
-                tujuan: '', isNewTujuan: false, foto: ''
+                tujuan: '', bidang: '', isNewTujuan: false, foto: ''
               };
               await this.fetchData();
               this.switchMenu('pengunjung');
@@ -696,20 +797,60 @@
           
           let msg = '';
           if (type === 'checkin') {
-            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${row.Waktu_Checkin}\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${row.Waktu_Checkin}\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
           } else {
-            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${row.Waktu_Checkin}\n• Waktu Keluar: ${row.Waktu_Checkout}\n\nSemoga selamat sampai tujuan!`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${row.Waktu_Checkin}\n• Waktu Keluar: ${row.Waktu_Checkout}\n\nSemoga selamat sampai tujuan!`;
           }
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
-        async addSingleMaster(sheet, value) {
-          if (!value) return;
+        // Validasi & Simpan Master Institusi (Nama tidak boleh sama)
+        async submitMasterInstitusi() {
+          const nama = this.formInst.nama.trim().toUpperCase();
+          const jenis = this.formInst.jenis.trim().toUpperCase();
+          if (!nama || !jenis) return;
+
+          const isDup = this.db.institusi.some(i => String(i.Nama_Institusi).trim().toUpperCase() === nama);
+          if (isDup) {
+            alert(`Gagal: Nama institusi "${nama}" sudah terdaftar!`);
+            return;
+          }
+
           this.loading = true;
-          await fetch(GAS_URL, {
+          const res = await fetch(GAS_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'addMaster', sheet: sheet, values: value })
+            body: JSON.stringify({ action: 'addMaster', sheet: 'Master_Institusi', payload: { nama, jenis } })
           });
+          const json = await res.json();
+          if (json.status === 'error') alert(json.message);
+          this.formInst = { nama: '', jenis: '' };
+          await this.fetchData();
+          this.loading = false;
+        },
+
+        // Validasi & Simpan Master Tujuan (Kombinasi Tujuan + Bidang tidak boleh sama)
+        async submitMasterTujuan() {
+          const tujuan = this.formTuj.tujuan.trim().toUpperCase();
+          const bidang = this.formTuj.bidang.trim().toUpperCase();
+          if (!tujuan || !bidang) return;
+
+          const isDup = this.db.tujuan.some(t =>
+            String(t.Tujuan_Kunjungan).trim().toUpperCase() === tujuan &&
+            String(t.Bidang).trim().toUpperCase() === bidang
+          );
+          if (isDup) {
+            alert(`Gagal: Kombinasi "${tujuan}" pada bidang "${bidang}" sudah terdaftar!`);
+            return;
+          }
+
+          this.loading = true;
+          const res = await fetch(GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'addMaster', sheet: 'Master_Tujuan', payload: { tujuan, bidang } })
+          });
+          const json = await res.json();
+          if (json.status === 'error') alert(json.message);
+          this.formTuj = { tujuan: '', bidang: '' };
           await this.fetchData();
           this.loading = false;
         },
@@ -719,16 +860,23 @@
           if (!file) return;
           const reader = new FileReader();
           reader.onload = async (e) => {
-            const lines = e.target.result.split(/\r?\n/);
-            this.loading = true;
-            this.loadingText = `Mengimport ${lines.length} baris data...`;
-            await fetch(GAS_URL, {
-              method: 'POST',
-              body: JSON.stringify({ action: 'importMaster', sheet: sheet, rows: lines })
+            const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
+            const parsedRows = lines.map(line => {
+              const parts = line.split(/[,;]/); // Mendukung pemisah koma atau titik koma
+              return { col1: (parts[0] || '').trim(), col2: (parts[1] || '').trim() };
             });
+
+            this.loading = true;
+            this.loadingText = `Memproses import ${parsedRows.length} baris...`;
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'importMaster', sheet: sheet, rows: parsedRows })
+            });
+            const json = await res.json();
             await this.fetchData();
             this.loading = false;
-            alert('Import berhasil!');
+            alert(`Import selesai! Berhasil ditambahkan: ${json.added}, Dilewati (duplikat): ${json.skipped}`);
+            event.target.value = '';
           };
           reader.readAsText(file);
         },
@@ -743,7 +891,7 @@
           const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
           const link = document.createElement('a');
           link.setAttribute('href', encodeURI(csvContent));
-          link.setAttribute('download', `Data_Pengunjung_${this.todayStr}.csv`);
+          link.setAttribute('download', `Data_Pengunjung_UPDL_BJB_${this.todayStr}.csv`);
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
@@ -783,7 +931,7 @@
               if (!matchNama && !matchInst) return false;
             }
             return true;
-          }).reverse(); // Data terbaru di atas
+          }).reverse();
         }
       }
     }
