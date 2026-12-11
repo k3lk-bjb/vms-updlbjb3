@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VMS UPDL BJB — Visitor Management System</title>
+  <!-- Favicon Logo PLN -->
+  <link rel="icon" type="image/svg+xml" href="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" />
+  <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" />
+  
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
@@ -35,14 +39,22 @@
       class="w-full bg-white border-r border-slate-200 flex-shrink-0 transition-all duration-300 flex flex-col no-print">
       
       <div class="p-4 border-b border-slate-100 flex items-center justify-between min-h-[72px]">
-        <div x-show="!sidebarCollapsed" class="overflow-hidden whitespace-nowrap">
-          <h1 class="text-lg font-bold tracking-tight text-indigo-700">VMS <span class="text-slate-800">UPDL BJB</span></h1>
-          <p class="text-[11px] text-slate-400">Visitor Management System</p>
+        <!-- Logo + Nama Web saat Expanded -->
+        <div x-show="!sidebarCollapsed" class="flex items-center gap-2.5 overflow-hidden whitespace-nowrap">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-8 h-8 object-contain flex-shrink-0" />
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-indigo-700 leading-tight">VMS <span class="text-slate-800">UPDL BJB</span></h1>
+            <p class="text-[10px] text-slate-400">Visitor Management System</p>
+          </div>
         </div>
-        <div x-show="sidebarCollapsed" class="mx-auto font-extrabold text-indigo-700 text-sm">BJB</div>
+
+        <!-- Logo PLN saat Collapsed -->
+        <div x-show="sidebarCollapsed" class="mx-auto">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-7 h-7 object-contain" />
+        </div>
 
         <button @click="toggleSidebar()" title="Collapse / Expand Menu"
-          class="p-2 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition">
+          class="p-1.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100 transition flex-shrink-0">
           <i :data-lucide="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'" class="w-4 h-4"></i>
         </button>
       </div>
@@ -88,8 +100,13 @@
         </div>
 
         <div class="hidden print-only mb-6 border-b pb-4">
-          <h1 class="text-xl font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
-          <p class="text-sm text-slate-600" x-text="'Tanggal Cetak: ' + todayStr"></p>
+          <div class="flex items-center gap-3">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-10 h-10 object-contain" />
+            <div>
+              <h1 class="text-xl font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
+              <p class="text-sm text-slate-600" x-text="'Tanggal Cetak: ' + todayStr"></p>
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -196,18 +213,14 @@
               <label class="block text-sm font-medium text-slate-700 mb-1">Asal Institusi / Perusahaan *</label>
               <div x-show="form.kategori === 'Umum'">
                 <select id="select-institusi" placeholder="Pilih atau ketik institusi baru..."></select>
-                <!-- Muncul otomatis jika mengetik institusi baru -->
                 <div x-show="form.isNewInstitusi" class="mt-2 p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg">
                   <label class="block text-xs font-semibold text-indigo-800 mb-1">Institusi Baru — Pilih Jenis Institusi *</label>
                   <select x-model="form.jenisInstitusi" :required="form.isNewInstitusi"
                     class="w-full rounded-md border-indigo-200 bg-white border px-2.5 py-1.5 text-xs">
                     <option value="">-- Pilih Jenis Institusi --</option>
-                    <option value="INTERNAL PLN">INTERNAL PLN</option>
-                    <option value="ANAK PERUSAHAAN PLN">ANAK PERUSAHAAN PLN</option>
-                    <option value="INSTANSI PEMERINTAH">INSTANSI PEMERINTAH</option>
-                    <option value="BUMN / SWASTA">BUMN / SWASTA</option>
-                    <option value="AKADEMISI / PENDIDIKAN">AKADEMISI / PENDIDIKAN</option>
-                    <option value="MASYARAKAT UMUM">MASYARAKAT UMUM</option>
+                    <template x-for="j in opsiJenisInstitusi" :key="j">
+                      <option :value="j.toUpperCase()" x-text="j"></option>
+                    </template>
                   </select>
                 </div>
               </div>
@@ -254,17 +267,14 @@
               <label class="block text-sm font-medium text-slate-700 mb-1">Tujuan Kunjungan *</label>
               <div x-show="form.kategori === 'Umum'">
                 <select id="select-tujuan" placeholder="Pilih atau ketik tujuan baru..."></select>
-                <!-- Muncul otomatis jika mengetik tujuan baru -->
                 <div x-show="form.isNewTujuan" class="mt-2 p-3 bg-indigo-50/70 border border-indigo-100 rounded-lg">
                   <label class="block text-xs font-semibold text-indigo-800 mb-1">Tujuan Baru — Pilih Bidang Terkait *</label>
                   <select x-model="form.bidang" :required="form.isNewTujuan"
                     class="w-full rounded-md border-indigo-200 bg-white border px-2.5 py-1.5 text-xs">
                     <option value="">-- Pilih Bidang --</option>
-                    <option value="PENYELENGGARAAN DIKLAT">PENYELENGGARAAN DIKLAT</option>
-                    <option value="PERENCANAAN & EVALUASI">PERENCANAAN & EVALUASI</option>
-                    <option value="KEUANGAN, SDM & UMUM">KEUANGAN, SDM & UMUM</option>
-                    <option value="SARANA & PRASARANA">SARANA & PRASARANA</option>
-                    <option value="MANAJEMEN / PIMPINAN">MANAJEMEN / PIMPINAN</option>
+                    <template x-for="b in opsiBidang" :key="b">
+                      <option :value="b" x-text="b"></option>
+                    </template>
                   </select>
                 </div>
               </div>
@@ -450,13 +460,10 @@
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Institusi *</label>
                 <select x-model="formInst.jenis" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                  <option value="">-- Pilih Jenis --</option>
-                  <option value="INTERNAL PLN">INTERNAL PLN</option>
-                  <option value="ANAK PERUSAHAAN PLN">ANAK PERUSAHAAN PLN</option>
-                  <option value="INSTANSI PEMERINTAH">INSTANSI PEMERINTAH</option>
-                  <option value="BUMN / SWASTA">BUMN / SWASTA</option>
-                  <option value="AKADEMISI / PENDIDIKAN">AKADEMISI / PENDIDIKAN</option>
-                  <option value="MASYARAKAT UMUM">MASYARAKAT UMUM</option>
+                  <option value="">-- Pilih Jenis Institusi --</option>
+                  <template x-for="j in opsiJenisInstitusi" :key="j">
+                    <option :value="j.toUpperCase()" x-text="j"></option>
+                  </template>
                 </select>
               </div>
               <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Institusi</button>
@@ -513,11 +520,9 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">Bidang *</label>
                 <select x-model="formTuj.bidang" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
                   <option value="">-- Pilih Bidang --</option>
-                  <option value="PENYELENGGARAAN DIKLAT">PENYELENGGARAAN DIKLAT</option>
-                  <option value="PERENCANAAN & EVALUASI">PERENCANAAN & EVALUASI</option>
-                  <option value="KEUANGAN, SDM & UMUM">KEUANGAN, SDM & UMUM</option>
-                  <option value="SARANA & PRASARANA">SARANA & PRASARANA</option>
-                  <option value="MANAJEMEN / PIMPINAN">MANAJEMEN / PIMPINAN</option>
+                  <template x-for="b in opsiBidang" :key="b">
+                    <option :value="b" x-text="b"></option>
+                  </template>
                 </select>
               </div>
               <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Tujuan</button>
@@ -600,6 +605,22 @@
         cameraActive: false,
         stream: null,
         todayStr: new Date().toISOString().split('T')[0],
+        opsiBidang: [
+          'MANAJEMEN',
+          'SARANA / UMUM',
+          'KEUANGAN',
+          'PENGADAAN',
+          'PEMBELAJARAN',
+          'K3LK'
+        ],
+        opsiJenisInstitusi: [
+          'PLN Grup',
+          'Instansi Pemerintah',
+          'BUMN / Swasta',
+          'Akademisi / Pendidikan',
+          'Vendor / Mitra',
+          'Masyarakat Umum'
+        ],
         menus: [
           { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
           { id: 'checkin', label: 'Form Check-In', icon: 'user-plus' },
@@ -673,9 +694,8 @@
             },
             onChange: (val) => {
               this.form.institusi = val;
-              const found = this.db.institusi.find(i => i.Nama_Institusi.toUpperCase() === val.toUpperCase());
+              const found = this.db.institusi.some(i => i.Nama_Institusi.toUpperCase() === val.toUpperCase());
               this.form.isNewInstitusi = !found && val !== '';
-              this.form.jenisInstitusi = found ? found.Jenis_Institusi : '';
             }
           });
 
@@ -692,9 +712,8 @@
             options: tujuanMapped,
             onChange: (val) => {
               this.form.tujuan = val;
-              const found = this.db.tujuan.find(t => t.Tujuan_Kunjungan.toUpperCase() === val.toUpperCase());
+              const found = this.db.tujuan.some(t => t.Tujuan_Kunjungan.toUpperCase() === val.toUpperCase());
               this.form.isNewTujuan = !found && val !== '';
-              this.form.bidang = found ? found.Bidang : '';
             }
           });
 
@@ -804,7 +823,6 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
-        // Validasi & Simpan Master Institusi (Nama tidak boleh sama)
         async submitMasterInstitusi() {
           const nama = this.formInst.nama.trim().toUpperCase();
           const jenis = this.formInst.jenis.trim().toUpperCase();
@@ -828,7 +846,6 @@
           this.loading = false;
         },
 
-        // Validasi & Simpan Master Tujuan (Kombinasi Tujuan + Bidang tidak boleh sama)
         async submitMasterTujuan() {
           const tujuan = this.formTuj.tujuan.trim().toUpperCase();
           const bidang = this.formTuj.bidang.trim().toUpperCase();
@@ -862,7 +879,7 @@
           reader.onload = async (e) => {
             const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
             const parsedRows = lines.map(line => {
-              const parts = line.split(/[,;]/); // Mendukung pemisah koma atau titik koma
+              const parts = line.split(/[,;]/);
               return { col1: (parts[0] || '').trim(), col2: (parts[1] || '').trim() };
             });
 
