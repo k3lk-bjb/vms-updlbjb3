@@ -441,41 +441,21 @@
         </div>
       </section>
 
-      <!-- ==================== 4. MASTER INSTITUSI ==================== -->
+      <!-- ==================== 4. MASTER INSTITUSI (READ-ONLY) ==================== -->
       <section x-show="activeMenu === 'institusi'" x-cloak>
-        <div class="mb-6">
-          <h2 class="text-2xl font-bold text-slate-900">Master Institusi</h2>
-          <p class="text-sm text-slate-500">Nama institusi bersifat unik (tidak boleh ada duplikat).</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Institusi</h2>
+            <p class="text-sm text-slate-500">Data referensi institusi dari Google Spreadsheet (Read-Only).</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" x-model="searchInstitusi" placeholder="Cari nama atau jenis institusi..."
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4 h-fit">
-            <h3 class="font-semibold text-slate-800">Tambah Institusi</h3>
-            <form @submit.prevent="submitMasterInstitusi()" class="space-y-3">
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Institusi *</label>
-                <input type="text" x-model="formInst.nama" required placeholder="Contoh: PT PLN (PERSERO) UIW KALSELTENG"
-                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Institusi *</label>
-                <select x-model="formInst.jenis" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                  <option value="">-- Pilih Jenis Institusi --</option>
-                  <template x-for="j in opsiJenisInstitusi" :key="j">
-                    <option :value="j.toUpperCase()" x-text="j"></option>
-                  </template>
-                </select>
-              </div>
-              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Institusi</button>
-            </form>
-
-            <hr />
-            <h3 class="font-semibold text-slate-800 text-sm">Import Massal (CSV)</h3>
-            <p class="text-xs text-slate-500 leading-relaxed">Format CSV per baris:<br><code class="bg-slate-100 px-1 py-0.5 rounded">NAMA INSTITUSI,JENIS INSTITUSI</code><br>(Data dengan nama yang sudah ada otomatis dilewati).</p>
-            <input type="file" accept=".csv,.txt" @change="handleFileImport($event, 'Master_Institusi')" class="text-xs w-full" />
-          </div>
-
-          <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
@@ -485,56 +465,39 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="item in db.institusi" :key="item.ID">
-                  <tr>
-                    <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID"></td>
-                    <td class="px-6 py-3 font-medium" x-text="item.Nama_Institusi"></td>
+                <template x-for="item in filteredInstitusi" :key="item.ID || item.Nama_Institusi">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID || '-'"></td>
+                    <td class="px-6 py-3 font-medium text-slate-800" x-text="item.Nama_Institusi"></td>
                     <td class="px-6 py-3">
                       <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700" x-text="item.Jenis_Institusi || '-'"></span>
                     </td>
                   </tr>
                 </template>
+                <tr x-show="filteredInstitusi.length === 0">
+                  <td colspan="3" class="px-6 py-8 text-center text-slate-400">Tidak ada data institusi yang ditemukan.</td>
+                </tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 5. MASTER TUJUAN ==================== -->
+      <!-- ==================== 5. MASTER TUJUAN (READ-ONLY) ==================== -->
       <section x-show="activeMenu === 'tujuan'" x-cloak>
-        <div class="mb-6">
-          <h2 class="text-2xl font-bold text-slate-900">Master Tujuan Kunjungan</h2>
-          <p class="text-sm text-slate-500">Kombinasi antara Tujuan Kunjungan dan Bidang bersifat unik (tidak boleh duplikat).</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Tujuan Kunjungan</h2>
+            <p class="text-sm text-slate-500">Data referensi tujuan kunjungan dan bidang terkait dari Google Spreadsheet (Read-Only).</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" x-model="searchTujuan" placeholder="Cari tujuan atau bidang..."
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4 h-fit">
-            <h3 class="font-semibold text-slate-800">Tambah Tujuan Kunjungan</h3>
-            <form @submit.prevent="submitMasterTujuan()" class="space-y-3">
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Tujuan Kunjungan *</label>
-                <input type="text" x-model="formTuj.tujuan" required placeholder="Contoh: KOORDINASI JADWAL DIKLAT"
-                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Bidang *</label>
-                <select x-model="formTuj.bidang" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                  <option value="">-- Pilih Bidang --</option>
-                  <template x-for="b in opsiBidang" :key="b">
-                    <option :value="b" x-text="b"></option>
-                  </template>
-                </select>
-              </div>
-              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Simpan Tujuan</button>
-            </form>
-
-            <hr />
-            <h3 class="font-semibold text-slate-800 text-sm">Import Massal (CSV)</h3>
-            <p class="text-xs text-slate-500 leading-relaxed">Format CSV per baris:<br><code class="bg-slate-100 px-1 py-0.5 rounded">TUJUAN KUNJUNGAN,BIDANG</code><br>(Kombinasi yang sudah ada otomatis dilewati).</p>
-            <input type="file" accept=".csv,.txt" @change="handleFileImport($event, 'Master_Tujuan')" class="text-xs w-full" />
-          </div>
-
-          <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
               <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
@@ -544,48 +507,63 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="item in db.tujuan" :key="item.ID">
-                  <tr>
-                    <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID"></td>
-                    <td class="px-6 py-3 font-medium" x-text="item.Tujuan_Kunjungan"></td>
+                <template x-for="item in filteredTujuan" :key="item.ID || (item.Tujuan_Kunjungan + item.Bidang)">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID || '-'"></td>
+                    <td class="px-6 py-3 font-medium text-slate-800" x-text="item.Tujuan_Kunjungan"></td>
                     <td class="px-6 py-3">
                       <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700" x-text="item.Bidang || '-'"></span>
                     </td>
                   </tr>
                 </template>
+                <tr x-show="filteredTujuan.length === 0">
+                  <td colspan="3" class="px-6 py-8 text-center text-slate-400">Tidak ada data tujuan kunjungan yang ditemukan.</td>
+                </tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 6. MASTER SISWA ==================== -->
+      <!-- ==================== 6. MASTER SISWA (READ-ONLY) ==================== -->
       <section x-show="activeMenu === 'siswa'" x-cloak>
-        <div class="mb-6">
-          <h2 class="text-2xl font-bold text-slate-900">Master Siswa Diklat</h2>
-          <p class="text-sm text-slate-500">Data referensi peserta diklat dari Google Spreadsheet (Read-Only).</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Siswa Diklat</h2>
+            <p class="text-sm text-slate-500">Data referensi peserta diklat dari Google Spreadsheet (Read-Only).</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" x-model="searchSiswa" placeholder="Cari NIS/NIP, nama, atau institusi..."
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
+          </div>
         </div>
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th class="px-6 py-3">NIS / NIP</th>
-                <th class="px-6 py-3">Nama Siswa</th>
-                <th class="px-6 py-3">Asal Institusi</th>
-                <th class="px-6 py-3">No. HP</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <template x-for="s in db.siswa" :key="s.NIS_NIP">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
-                  <td class="px-6 py-3 font-mono text-xs" x-text="s.NIS_NIP"></td>
-                  <td class="px-6 py-3 font-medium" x-text="s.Nama_Siswa"></td>
-                  <td class="px-6 py-3" x-text="s.Asal_Institusi"></td>
-                  <td class="px-6 py-3" x-text="s.No_HP"></td>
+                  <th class="px-6 py-3">NIS / NIP</th>
+                  <th class="px-6 py-3">Nama Siswa</th>
+                  <th class="px-6 py-3">Asal Institusi</th>
+                  <th class="px-6 py-3">No. HP</th>
                 </tr>
-              </template>
-            </tbody>
-          </table>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="s in filteredSiswa" :key="s.NIS_NIP">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs" x-text="s.NIS_NIP"></td>
+                    <td class="px-6 py-3 font-medium" x-text="s.Nama_Siswa"></td>
+                    <td class="px-6 py-3" x-text="s.Asal_Institusi"></td>
+                    <td class="px-6 py-3" x-text="s.No_HP"></td>
+                  </tr>
+                </template>
+                <tr x-show="filteredSiswa.length === 0">
+                  <td colspan="4" class="px-6 py-8 text-center text-slate-400">Tidak ada data siswa yang ditemukan.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -637,8 +615,9 @@
           tujuan: '', bidang: '', isNewTujuan: false, foto: ''
         },
         filter: { startDate: '', endDate: '', status: 'ALL', search: '' },
-        formInst: { nama: '', jenis: '' },
-        formTuj: { tujuan: '', bidang: '' },
+        searchInstitusi: '',
+        searchTujuan: '',
+        searchSiswa: '',
         tsInstitusi: null,
         tsTujuan: null,
         tsSiswa: null,
@@ -685,7 +664,7 @@
             valueField: 'Nama_Institusi',
             labelField: 'Nama_Institusi',
             searchField: ['Nama_Institusi', 'Jenis_Institusi'],
-            options: this.db.institusi,
+            options: this.db.institusi || [],
             render: {
               option: (data, escape) => `<div class="py-1">
                 <div class="font-medium text-slate-800">${escape(data.Nama_Institusi)}</div>
@@ -694,13 +673,13 @@
             },
             onChange: (val) => {
               this.form.institusi = val;
-              const found = this.db.institusi.some(i => i.Nama_Institusi.toUpperCase() === val.toUpperCase());
+              const found = (this.db.institusi || []).find(i => String(i.Nama_Institusi || '').toUpperCase() === val.toUpperCase());
               this.form.isNewInstitusi = !found && val !== '';
             }
           });
 
           if (this.tsTujuan) this.tsTujuan.destroy();
-          const tujuanMapped = this.db.tujuan.map(t => ({
+          const tujuanMapped = (this.db.tujuan || []).map(t => ({
             ...t,
             displayLabel: `${t.Tujuan_Kunjungan} (${t.Bidang || 'UMUM'})`
           }));
@@ -712,7 +691,7 @@
             options: tujuanMapped,
             onChange: (val) => {
               this.form.tujuan = val;
-              const found = this.db.tujuan.some(t => t.Tujuan_Kunjungan.toUpperCase() === val.toUpperCase());
+              const found = (this.db.tujuan || []).find(t => String(t.Tujuan_Kunjungan || '').toUpperCase() === val.toUpperCase());
               this.form.isNewTujuan = !found && val !== '';
             }
           });
@@ -723,9 +702,9 @@
             valueField: 'Nama_Siswa',
             labelField: 'Nama_Siswa',
             searchField: ['Nama_Siswa', 'NIS_NIP'],
-            options: this.db.siswa,
+            options: this.db.siswa || [],
             onChange: (val) => {
-              const s = this.db.siswa.find(item => item.Nama_Siswa === val);
+              const s = (this.db.siswa || []).find(item => item.Nama_Siswa === val);
               if (s) {
                 this.form.nama = s.Nama_Siswa;
                 this.form.institusi = s.Asal_Institusi;
@@ -823,111 +802,6 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
-        async submitMasterInstitusi() {
-          const nama = String(this.formInst?.nama || '').trim().toUpperCase();
-          const jenis = String(this.formInst?.jenis || '').trim().toUpperCase();
-          if (!nama || !jenis) {
-            alert('Nama Institusi dan Jenis Institusi wajib diisi!');
-            return;
-          }
-
-          const isDup = (this.db.institusi || []).some(i => 
-            String(i.Nama_Institusi || '').trim().toUpperCase() === nama
-          );
-          if (isDup) {
-            alert(`Gagal: Nama institusi "${nama}" sudah terdaftar!`);
-            return;
-          }
-
-          this.loading = true;
-          try {
-            const res = await fetch(GAS_URL, {
-              method: 'POST',
-              body: JSON.stringify({ 
-                action: 'addMaster', 
-                sheet: 'Master_Institusi', 
-                payload: { nama: nama, jenis: jenis } 
-              })
-            });
-            const json = await res.json();
-            if (json.status === 'error') {
-              alert(json.message);
-            } else {
-              this.formInst = { nama: '', jenis: '' };
-              await this.fetchData();
-            }
-          } catch (e) {
-            alert('Gagal menyimpan data: ' + e.message);
-          }
-          this.loading = false;
-        },
-
-        async submitMasterTujuan() {
-          const tujuan = String(this.formTuj?.tujuan || '').trim().toUpperCase();
-          const bidang = String(this.formTuj?.bidang || '').trim().toUpperCase();
-          if (!tujuan || !bidang) {
-            alert('Tujuan Kunjungan dan Bidang wajib diisi!');
-            return;
-          }
-
-          const isDup = (this.db.tujuan || []).some(t =>
-            String(t.Tujuan_Kunjungan || '').trim().toUpperCase() === tujuan &&
-            String(t.Bidang || '').trim().toUpperCase() === bidang
-          );
-          if (isDup) {
-            alert(`Gagal: Kombinasi "${tujuan}" pada bidang "${bidang}" sudah terdaftar!`);
-            return;
-          }
-
-          this.loading = true;
-          try {
-            const res = await fetch(GAS_URL, {
-              method: 'POST',
-              body: JSON.stringify({ 
-                action: 'addMaster', 
-                sheet: 'Master_Tujuan', 
-                payload: { tujuan: tujuan, bidang: bidang } 
-              })
-            });
-            const json = await res.json();
-            if (json.status === 'error') {
-              alert(json.message);
-            } else {
-              this.formTuj = { tujuan: '', bidang: '' };
-              await this.fetchData();
-            }
-          } catch (e) {
-            alert('Gagal menyimpan data: ' + e.message);
-          }
-          this.loading = false;
-        },
-
-        handleFileImport(event, sheet) {
-          const file = event.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = async (e) => {
-            const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
-            const parsedRows = lines.map(line => {
-              const parts = line.split(/[,;]/);
-              return { col1: (parts[0] || '').trim(), col2: (parts[1] || '').trim() };
-            });
-
-            this.loading = true;
-            this.loadingText = `Memproses import ${parsedRows.length} baris...`;
-            const res = await fetch(GAS_URL, {
-              method: 'POST',
-              body: JSON.stringify({ action: 'importMaster', sheet: sheet, rows: parsedRows })
-            });
-            const json = await res.json();
-            await this.fetchData();
-            this.loading = false;
-            alert(`Import selesai! Berhasil ditambahkan: ${json.added}, Dilewati (duplikat): ${json.skipped}`);
-            event.target.value = '';
-          };
-          reader.readAsText(file);
-        },
-
         exportCSV() {
           const headers = ['ID', 'Waktu Checkin', 'Waktu Checkout', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan'];
           const rows = this.filteredVisitors.map(r => [
@@ -945,7 +819,7 @@
         },
 
         get todayVisitors() {
-          return this.db.pengunjung.filter(p => String(p.Waktu_Checkin).startsWith(this.todayStr));
+          return (this.db.pengunjung || []).filter(p => String(p.Waktu_Checkin).startsWith(this.todayStr));
         },
 
         get stats() {
@@ -966,19 +840,50 @@
         },
 
         get filteredVisitors() {
-          return this.db.pengunjung.filter(p => {
+          return (this.db.pengunjung || []).filter(p => {
             const tgl = String(p.Waktu_Checkin).split(' ')[0];
             if (this.filter.startDate && tgl < this.filter.startDate) return false;
             if (this.filter.endDate && tgl > this.filter.endDate) return false;
             if (this.filter.status !== 'ALL' && p.Status !== this.filter.status) return false;
             if (this.filter.search) {
               const q = this.filter.search.toLowerCase();
-              const matchNama = String(p.Nama).toLowerCase().includes(q);
-              const matchInst = String(p.Institusi).toLowerCase().includes(q);
+              const matchNama = String(p.Nama || '').toLowerCase().includes(q);
+              const matchInst = String(p.Institusi || '').toLowerCase().includes(q);
               if (!matchNama && !matchInst) return false;
             }
             return true;
           }).reverse();
+        },
+
+        get filteredInstitusi() {
+          const list = this.db.institusi || [];
+          if (!this.searchInstitusi) return list;
+          const q = this.searchInstitusi.toLowerCase();
+          return list.filter(i =>
+            String(i.Nama_Institusi || '').toLowerCase().includes(q) ||
+            String(i.Jenis_Institusi || '').toLowerCase().includes(q)
+          );
+        },
+
+        get filteredTujuan() {
+          const list = this.db.tujuan || [];
+          if (!this.searchTujuan) return list;
+          const q = this.searchTujuan.toLowerCase();
+          return list.filter(t =>
+            String(t.Tujuan_Kunjungan || '').toLowerCase().includes(q) ||
+            String(t.Bidang || '').toLowerCase().includes(q)
+          );
+        },
+
+        get filteredSiswa() {
+          const list = this.db.siswa || [];
+          if (!this.searchSiswa) return list;
+          const q = this.searchSiswa.toLowerCase();
+          return list.filter(s =>
+            String(s.NIS_NIP || '').toLowerCase().includes(q) ||
+            String(s.Nama_Siswa || '').toLowerCase().includes(q) ||
+            String(s.Asal_Institusi || '').toLowerCase().includes(q)
+          );
         }
       }
     }
