@@ -824,36 +824,55 @@
         },
 
         async submitMasterInstitusi() {
-          const nama = this.formInst.nama.trim().toUpperCase();
-          const jenis = this.formInst.jenis.trim().toUpperCase();
-          if (!nama || !jenis) return;
+          const nama = String(this.formInst?.nama || '').trim().toUpperCase();
+          const jenis = String(this.formInst?.jenis || '').trim().toUpperCase();
+          if (!nama || !jenis) {
+            alert('Nama Institusi dan Jenis Institusi wajib diisi!');
+            return;
+          }
 
-          const isDup = this.db.institusi.some(i => String(i.Nama_Institusi).trim().toUpperCase() === nama);
+          const isDup = (this.db.institusi || []).some(i => 
+            String(i.Nama_Institusi || '').trim().toUpperCase() === nama
+          );
           if (isDup) {
             alert(`Gagal: Nama institusi "${nama}" sudah terdaftar!`);
             return;
           }
 
           this.loading = true;
-          const res = await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'addMaster', sheet: 'Master_Institusi', payload: { nama, jenis } })
-          });
-          const json = await res.json();
-          if (json.status === 'error') alert(json.message);
-          this.formInst = { nama: '', jenis: '' };
-          await this.fetchData();
+          try {
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ 
+                action: 'addMaster', 
+                sheet: 'Master_Institusi', 
+                payload: { nama: nama, jenis: jenis } 
+              })
+            });
+            const json = await res.json();
+            if (json.status === 'error') {
+              alert(json.message);
+            } else {
+              this.formInst = { nama: '', jenis: '' };
+              await this.fetchData();
+            }
+          } catch (e) {
+            alert('Gagal menyimpan data: ' + e.message);
+          }
           this.loading = false;
         },
 
         async submitMasterTujuan() {
-          const tujuan = this.formTuj.tujuan.trim().toUpperCase();
-          const bidang = this.formTuj.bidang.trim().toUpperCase();
-          if (!tujuan || !bidang) return;
+          const tujuan = String(this.formTuj?.tujuan || '').trim().toUpperCase();
+          const bidang = String(this.formTuj?.bidang || '').trim().toUpperCase();
+          if (!tujuan || !bidang) {
+            alert('Tujuan Kunjungan dan Bidang wajib diisi!');
+            return;
+          }
 
-          const isDup = this.db.tujuan.some(t =>
-            String(t.Tujuan_Kunjungan).trim().toUpperCase() === tujuan &&
-            String(t.Bidang).trim().toUpperCase() === bidang
+          const isDup = (this.db.tujuan || []).some(t =>
+            String(t.Tujuan_Kunjungan || '').trim().toUpperCase() === tujuan &&
+            String(t.Bidang || '').trim().toUpperCase() === bidang
           );
           if (isDup) {
             alert(`Gagal: Kombinasi "${tujuan}" pada bidang "${bidang}" sudah terdaftar!`);
@@ -861,14 +880,25 @@
           }
 
           this.loading = true;
-          const res = await fetch(GAS_URL, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'addMaster', sheet: 'Master_Tujuan', payload: { tujuan, bidang } })
-          });
-          const json = await res.json();
-          if (json.status === 'error') alert(json.message);
-          this.formTuj = { tujuan: '', bidang: '' };
-          await this.fetchData();
+          try {
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ 
+                action: 'addMaster', 
+                sheet: 'Master_Tujuan', 
+                payload: { tujuan: tujuan, bidang: bidang } 
+              })
+            });
+            const json = await res.json();
+            if (json.status === 'error') {
+              alert(json.message);
+            } else {
+              this.formTuj = { tujuan: '', bidang: '' };
+              await this.fetchData();
+            }
+          } catch (e) {
+            alert('Gagal menyimpan data: ' + e.message);
+          }
           this.loading = false;
         },
 
