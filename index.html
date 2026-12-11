@@ -582,7 +582,12 @@
         loadingText: 'Memuat data...',
         cameraActive: false,
         stream: null,
-        todayStr: new Date().toISOString().split('T')[0],
+        todayStr: new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Makassar',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date()),
         opsiBidang: [
           'MANAJEMEN',
           'SARANA / UMUM',
