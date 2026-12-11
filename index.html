@@ -194,6 +194,19 @@
             </div>
           </div>
 
+          <!-- Informasi Tambahan Judul Pembelajaran (Muncul saat Siswa Diklat dipilih) -->
+          <div x-show="form.kategori === 'Siswa Diklat'" x-transition
+            class="p-4 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-start gap-3">
+            <div class="p-2 bg-indigo-100 text-indigo-700 rounded-lg flex-shrink-0">
+              <i data-lucide="book-open" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Judul Pembelajaran Peserta Diklat</p>
+              <p class="text-sm font-bold text-slate-900 mt-0.5"
+                x-text="form.judulPembelajaran || 'Silakan pilih nama siswa diklat terlebih dahulu...'"></p>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Nama -->
             <div>
@@ -204,7 +217,7 @@
                   class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
               </template>
               <div x-show="form.kategori === 'Siswa Diklat'">
-                <select id="select-siswa" placeholder="Cari nama atau NIS/NIP siswa..."></select>
+                <select id="select-siswa" placeholder="Cari nama, NIS/NIP, atau judul pembelajaran..."></select>
               </div>
             </div>
 
@@ -279,7 +292,7 @@
                 </div>
               </div>
               <template x-if="form.kategori === 'Siswa Diklat'">
-                <input type="text" value="SISWA DIKLAT" readonly
+                <input type="text" :value="form.tujuan" readonly
                   class="w-full rounded-lg bg-slate-100 border-slate-300 border px-3.5 py-2 text-sm font-medium text-indigo-700" />
               </template>
             </div>
@@ -533,7 +546,7 @@
             <p class="text-sm text-slate-500">Data referensi peserta diklat dari Google Spreadsheet (Read-Only).</p>
           </div>
           <div class="w-full sm:w-72">
-            <input type="text" x-model="searchSiswa" placeholder="Cari NIS/NIP, nama, atau institusi..."
+            <input type="text" x-model="searchSiswa" placeholder="Cari NIS/NIP, nama, atau pembelajaran..."
               class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
           </div>
         </div>
@@ -547,6 +560,7 @@
                   <th class="px-6 py-3">Nama Siswa</th>
                   <th class="px-6 py-3">Asal Institusi</th>
                   <th class="px-6 py-3">No. HP</th>
+                  <th class="px-6 py-3">Judul Pembelajaran</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -556,10 +570,13 @@
                     <td class="px-6 py-3 font-medium" x-text="s.Nama_Siswa"></td>
                     <td class="px-6 py-3" x-text="s.Asal_Institusi"></td>
                     <td class="px-6 py-3" x-text="s.No_HP"></td>
+                    <td class="px-6 py-3">
+                      <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700" x-text="s.Judul_Pembelajaran || '-'"></span>
+                    </td>
                   </tr>
                 </template>
                 <tr x-show="filteredSiswa.length === 0">
-                  <td colspan="4" class="px-6 py-8 text-center text-slate-400">Tidak ada data siswa yang ditemukan.</td>
+                  <td colspan="5" class="px-6 py-8 text-center text-slate-400">Tidak ada data siswa yang ditemukan.</td>
                 </tr>
               </tbody>
             </table>
@@ -617,7 +634,7 @@
           kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
           noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
           rombongan: 1, kendaraan: 'Motor', platNomor: '',
-          tujuan: '', bidang: '', isNewTujuan: false, foto: ''
+          tujuan: '', bidang: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
         },
         filter: { startDate: '', endDate: '', status: 'ALL', search: '' },
         searchInstitusi: '',
@@ -631,11 +648,9 @@
         formatWITA(val) {
           if (!val) return '-';
           const str = String(val).trim();
-          // Jika string sudah berformat YYYY-MM-DD HH:mm:ss tanpa akhiran Z
           if (/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}$/.test(str)) {
             return str;
           }
-          // Parse ISO UTC (misal: 2026-12-11T14:46:42.000Z) dan konversi ke Asia/Makassar (GMT+8)
           const d = new Date(str);
           if (!isNaN(d.getTime())) {
             const parts = new Intl.DateTimeFormat('en-CA', {
@@ -669,7 +684,10 @@
         switchMenu(id) {
           this.activeMenu = id;
           if (id === 'checkin') {
-            this.$nextTick(() => this.initDropdowns());
+            this.$nextTick(() => {
+              this.initDropdowns();
+              lucide.createIcons();
+            });
           }
           this.$nextTick(() => lucide.createIcons());
         },
@@ -735,8 +753,14 @@
             create: false,
             valueField: 'Nama_Siswa',
             labelField: 'Nama_Siswa',
-            searchField: ['Nama_Siswa', 'NIS_NIP'],
+            searchField: ['Nama_Siswa', 'NIS_NIP', 'Judul_Pembelajaran'],
             options: this.db.siswa || [],
+            render: {
+              option: (data, escape) => `<div class="py-1">
+                <div class="font-medium text-slate-800">${escape(data.Nama_Siswa)} <span class="text-xs text-slate-400">(${escape(data.NIS_NIP || '-')})</span></div>
+                <div class="text-[11px] text-indigo-600">${escape(data.Judul_Pembelajaran || '-')}</div>
+              </div>`
+            },
             onChange: (val) => {
               const s = (this.db.siswa || []).find(item => item.Nama_Siswa === val);
               if (s) {
@@ -744,6 +768,10 @@
                 this.form.institusi = s.Asal_Institusi;
                 this.form.nomorId = s.NIS_NIP;
                 this.form.jenisId = 'KARTU PELAJAR';
+                this.form.judulPembelajaran = s.Judul_Pembelajaran || '-';
+                this.form.tujuan = s.Judul_Pembelajaran
+                  ? `SISWA DIKLAT - ${String(s.Judul_Pembelajaran).toUpperCase()}`
+                  : 'SISWA DIKLAT';
                 if (s.No_HP) this.form.noHp = String(s.No_HP);
               }
             }
@@ -754,10 +782,14 @@
           this.form.kategori = kat;
           this.form.nama = '';
           this.form.institusi = '';
+          this.form.judulPembelajaran = '';
           this.form.isNewInstitusi = false;
           this.form.isNewTujuan = false;
           this.form.tujuan = kat === 'Siswa Diklat' ? 'SISWA DIKLAT' : '';
-          this.$nextTick(() => this.initDropdowns());
+          this.$nextTick(() => {
+            this.initDropdowns();
+            lucide.createIcons();
+          });
         },
 
         async startCamera() {
@@ -800,7 +832,7 @@
                 kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
                 noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
                 rombongan: 1, kendaraan: 'Motor', platNomor: '',
-                tujuan: '', bidang: '', isNewTujuan: false, foto: ''
+                tujuan: '', bidang: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
               };
               await this.fetchData();
               this.switchMenu('pengunjung');
@@ -930,7 +962,8 @@
           return list.filter(s =>
             String(s.NIS_NIP || '').toLowerCase().includes(q) ||
             String(s.Nama_Siswa || '').toLowerCase().includes(q) ||
-            String(s.Asal_Institusi || '').toLowerCase().includes(q)
+            String(s.Asal_Institusi || '').toLowerCase().includes(q) ||
+            String(s.Judul_Pembelajaran || '').toLowerCase().includes(q)
           );
         }
       }
