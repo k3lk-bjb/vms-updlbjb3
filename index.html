@@ -92,7 +92,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Dashboard Operasional</h2>
-            <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan VMS UPDL BJB tanggal ' + todayStr"></p>
+            <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan VMS UPDL BJB tanggal ' + todayStr + ' (WITA / GMT+8)'"></p>
           </div>
           <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
             <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rekap Hari Ini
@@ -104,7 +104,7 @@
             <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-10 h-10 object-contain" />
             <div>
               <h1 class="text-xl font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
-              <p class="text-sm text-slate-600" x-text="'Tanggal Cetak: ' + todayStr"></p>
+              <p class="text-sm text-slate-600" x-text="'Tanggal Cetak: ' + todayStr + ' (WITA)'"></p>
             </div>
           </div>
         </div>
@@ -134,7 +134,7 @@
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-6 py-4 border-b border-slate-100">
-            <h3 class="font-semibold text-slate-800">Resume Tamu Hari Ini</h3>
+            <h3 class="font-semibold text-slate-800">Resume Tamu Hari Ini (WITA)</h3>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
@@ -151,7 +151,7 @@
               <tbody class="divide-y divide-slate-100">
                 <template x-for="row in todayVisitors" :key="row.ID_Kunjungan">
                   <tr>
-                    <td class="px-6 py-3 whitespace-nowrap" x-text="row.Waktu_Checkin"></td>
+                    <td class="px-6 py-3 whitespace-nowrap font-mono text-xs" x-text="formatWITA(row.Waktu_Checkin)"></td>
                     <td class="px-6 py-3 font-medium">
                       <span x-text="row.Nama"></span>
                       <span class="block text-xs text-slate-400" x-text="row.Kategori_Tamu + ' (' + row.Jml_Rombongan + ' org)'"></span>
@@ -348,7 +348,7 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Database Pengunjung</h2>
-            <p class="text-sm text-slate-500">Kelola status checkout, kirim notifikasi WA, dan export laporan.</p>
+            <p class="text-sm text-slate-500">Kelola status checkout, kirim notifikasi WA, dan export laporan (WITA / GMT+8).</p>
           </div>
           <button @click="exportCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
             <i data-lucide="download" class="w-4 h-4"></i> Export Excel (CSV)
@@ -384,7 +384,7 @@
               <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>
                   <th class="px-4 py-3">Foto</th>
-                  <th class="px-4 py-3">Waktu Masuk/Keluar</th>
+                  <th class="px-4 py-3">Waktu Masuk/Keluar (WITA)</th>
                   <th class="px-4 py-3">Pengunjung</th>
                   <th class="px-4 py-3">Institusi & Tujuan</th>
                   <th class="px-4 py-3">Kendaraan</th>
@@ -399,9 +399,9 @@
                       <img x-show="row.Foto_Base64" :src="row.Foto_Base64" class="w-10 h-10 rounded-full object-cover border" />
                       <div x-show="!row.Foto_Base64" class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-500" x-text="row.Nama.charAt(0)"></div>
                     </td>
-                    <td class="px-4 py-3 text-xs whitespace-nowrap">
-                      <div class="font-medium text-slate-700" x-text="'In: ' + row.Waktu_Checkin"></div>
-                      <div class="text-slate-400" x-text="row.Waktu_Checkout ? 'Out: ' + row.Waktu_Checkout : 'Out: -'"></div>
+                    <td class="px-4 py-3 text-xs whitespace-nowrap font-mono">
+                      <div class="font-medium text-slate-700" x-text="'In : ' + formatWITA(row.Waktu_Checkin)"></div>
+                      <div class="text-slate-400" x-text="row.Waktu_Checkout ? 'Out: ' + formatWITA(row.Waktu_Checkout) : 'Out: -'"></div>
                     </td>
                     <td class="px-4 py-3">
                       <div class="font-semibold text-slate-800" x-text="row.Nama"></div>
@@ -627,6 +627,35 @@
         tsTujuan: null,
         tsSiswa: null,
 
+        // Konversi & Format waktu ke WITA (GMT+8)
+        formatWITA(val) {
+          if (!val) return '-';
+          const str = String(val).trim();
+          // Jika string sudah berformat YYYY-MM-DD HH:mm:ss tanpa akhiran Z
+          if (/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}$/.test(str)) {
+            return str;
+          }
+          // Parse ISO UTC (misal: 2026-12-11T14:46:42.000Z) dan konversi ke Asia/Makassar (GMT+8)
+          const d = new Date(str);
+          if (!isNaN(d.getTime())) {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Asia/Makassar',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hour12: false
+            }).formatToParts(d);
+            const map = {};
+            parts.forEach(p => map[p.type] = p.value);
+            const hr = map.hour === '24' ? '00' : map.hour;
+            return `${map.year}-${map.month}-${map.day} ${hr}:${map.minute}:${map.second}`;
+          }
+          return str;
+        },
+
         async initApp() {
           lucide.createIcons();
           await this.fetchData();
@@ -649,7 +678,7 @@
           this.loading = true;
           this.loadingText = 'Menyinkronkan database...';
           try {
-            const res = await fetch(`${GAS_URL}?action=getInitData`);
+            const res = await fetch(`${GAS_URL}?action=getInitData&t=${Date.now()}`);
             const json = await res.json();
             if (json.status === 'success') {
               this.db = json;
@@ -797,22 +826,36 @@
         generateWaLink(row, type) {
           let phone = String(row.No_HP).replace(/\D/g, '');
           if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+          const waktuIn = this.formatWITA(row.Waktu_Checkin);
+          const waktuOut = this.formatWITA(row.Waktu_Checkout);
           
           let msg = '';
           if (type === 'checkin') {
-            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${row.Waktu_Checkin}\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
           } else {
-            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${row.Waktu_Checkin}\n• Waktu Keluar: ${row.Waktu_Checkout}\n\nSemoga selamat sampai tujuan!`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n\nSemoga selamat sampai tujuan!`;
           }
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
         exportCSV() {
-          const headers = ['ID', 'Waktu Checkin', 'Waktu Checkout', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan'];
+          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan'];
           const rows = this.filteredVisitors.map(r => [
-            r.ID_Kunjungan, r.Waktu_Checkin, r.Waktu_Checkout, r.Status, r.Kategori_Tamu,
-            `"${r.Nama}"`, r.Jenis_ID, `"${r.Nomor_ID}"`, `"${r.No_HP}"`, r.Email,
-            `"${r.Institusi}"`, r.Jml_Rombongan, r.Kendaraan, r.Plat_Nomor, `"${r.Tujuan}"`
+            r.ID_Kunjungan,
+            this.formatWITA(r.Waktu_Checkin),
+            r.Waktu_Checkout ? this.formatWITA(r.Waktu_Checkout) : '-',
+            r.Status,
+            r.Kategori_Tamu,
+            `"${r.Nama}"`,
+            r.Jenis_ID,
+            `"${r.Nomor_ID}"`,
+            `"${r.No_HP}"`,
+            r.Email,
+            `"${r.Institusi}"`,
+            r.Jml_Rombongan,
+            r.Kendaraan,
+            r.Plat_Nomor,
+            `"${r.Tujuan}"`
           ]);
           const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
           const link = document.createElement('a');
@@ -824,7 +867,7 @@
         },
 
         get todayVisitors() {
-          return (this.db.pengunjung || []).filter(p => String(p.Waktu_Checkin).startsWith(this.todayStr));
+          return (this.db.pengunjung || []).filter(p => this.formatWITA(p.Waktu_Checkin).startsWith(this.todayStr));
         },
 
         get stats() {
@@ -846,7 +889,7 @@
 
         get filteredVisitors() {
           return (this.db.pengunjung || []).filter(p => {
-            const tgl = String(p.Waktu_Checkin).split(' ')[0];
+            const tgl = this.formatWITA(p.Waktu_Checkin).split(' ')[0];
             if (this.filter.startDate && tgl < this.filter.startDate) return false;
             if (this.filter.endDate && tgl > this.filter.endDate) return false;
             if (this.filter.status !== 'ALL' && p.Status !== this.filter.status) return false;
