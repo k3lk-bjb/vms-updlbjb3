@@ -118,22 +118,37 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- 5 Kartu Statistik Dashboard Sesuai Urutan -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+          <!-- 1. Pengunjung Hari Ini -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Pengunjung Hari Ini</p>
             <p class="text-3xl font-bold text-slate-900 mt-2" x-text="stats.totalHariIni"></p>
             <p class="text-xs text-slate-400 mt-1">Total orang (termasuk rombongan)</p>
           </div>
+
+          <!-- 2. Kendaraan Tamu Hari Ini -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <p class="text-xs font-medium text-slate-500 uppercase">Kendaraan Tamu (Aktif)</p>
-            <p class="text-3xl font-bold text-indigo-600 mt-2" x-text="stats.kendaraanHariIni"></p>
-            <p class="text-xs text-slate-400 mt-1" x-text="stats.rincianKendaraan"></p>
+            <p class="text-xs font-medium text-slate-500 uppercase">Kendaraan Tamu Hari Ini</p>
+            <p class="text-3xl font-bold text-sky-600 mt-2" x-text="stats.kendaraanHariIni"></p>
+            <p class="text-xs text-slate-400 mt-1" x-text="stats.rincianKendaraanHariIni"></p>
           </div>
+
+          <!-- 3. Pengunjung Aktif -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Pengunjung Aktif</p>
             <p class="text-3xl font-bold text-amber-600 mt-2" x-text="stats.aktif"></p>
             <p class="text-xs text-slate-400 mt-1">Belum melakukan checkout</p>
           </div>
+
+          <!-- 4. Kendaraan Tamu Aktif -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500 uppercase">Kendaraan Tamu (Aktif)</p>
+            <p class="text-3xl font-bold text-indigo-600 mt-2" x-text="stats.kendaraanAktif"></p>
+            <p class="text-xs text-slate-400 mt-1" x-text="stats.rincianKendaraanAktif"></p>
+          </div>
+
+          <!-- 5. Sudah Checkout -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Sudah Checkout</p>
             <p class="text-3xl font-bold text-emerald-600 mt-2" x-text="stats.checkout"></p>
@@ -1245,16 +1260,25 @@
         get stats() {
           const list = this.todayVisitors;
           const totalOrang = list.reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
+
+          // Total seluruh kendaraan tamu yang masuk hari ini
+          const motorHariIni = list.filter(i => i.Kendaraan === 'Motor').length;
+          const mobilHariIni = list.filter(i => i.Kendaraan === 'Mobil').length;
+
+          // Pengunjung & kendaraan yang masih aktif (belum checkout)
           const aktifList = list.filter(i => i.Status === 'AKTIF');
-          const motor = aktifList.filter(i => i.Kendaraan === 'Motor').length;
-          const mobil = aktifList.filter(i => i.Kendaraan === 'Mobil').length;
+          const motorAktif = aktifList.filter(i => i.Kendaraan === 'Motor').length;
+          const mobilAktif = aktifList.filter(i => i.Kendaraan === 'Mobil').length;
+
           const aktif = aktifList.length;
           const checkout = list.filter(i => i.Status === 'SELESAI').length;
 
           return {
             totalHariIni: totalOrang,
-            kendaraanHariIni: motor + mobil,
-            rincianKendaraan: `${mobil} Mobil, ${motor} Motor (aktif)`,
+            kendaraanHariIni: motorHariIni + mobilHariIni,
+            rincianKendaraanHariIni: `${mobilHariIni} Mobil, ${motorHariIni} Motor`,
+            kendaraanAktif: motorAktif + mobilAktif,
+            rincianKendaraanAktif: `${mobilAktif} Mobil, ${motorAktif} Motor`,
             aktif: aktif,
             checkout: checkout
           };
