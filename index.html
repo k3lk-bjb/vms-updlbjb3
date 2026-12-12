@@ -158,8 +158,9 @@
                     </td>
                     <td class="px-6 py-3" x-text="row.Institusi"></td>
                     <td class="px-6 py-3">
-                      <span class="font-medium text-slate-800" x-text="row.Tujuan"></span>
-                      <span x-show="row.Bidang" class="block text-xs text-indigo-600" x-text="'Bidang: ' + row.Bidang"></span>
+                      <div class="font-medium text-slate-800" x-text="row.Tujuan"></div>
+                      <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                        x-text="'Bidang: ' + getBidangDisplay(row)"></span>
                     </td>
                     <td class="px-6 py-3" x-text="row.Kendaraan + (row.Plat_Nomor !== '-' ? ' (' + row.Plat_Nomor + ')' : '')"></td>
                     <td class="px-6 py-3">
@@ -475,7 +476,8 @@
                     <td class="px-4 py-3">
                       <div class="font-medium text-slate-800" x-text="row.Institusi"></div>
                       <div class="text-xs text-slate-600" x-text="row.Tujuan"></div>
-                      <span x-show="row.Bidang" class="inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700" x-text="row.Bidang"></span>
+                      <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                        x-text="'Bidang: ' + getBidangDisplay(row)"></span>
                     </td>
                     <td class="px-4 py-3 text-xs">
                       <span x-text="row.Kendaraan"></span>
@@ -697,6 +699,23 @@
         tsTujuan: null,
         tsSiswa: null,
 
+        // Menampilkan Bidang dari kolom database atau fallback dari Master_Tujuan
+        getBidangDisplay(row) {
+          const direct = String(row.Bidang || '').trim();
+          if (direct && direct !== '-') return direct.toUpperCase();
+          if (String(row.Kategori_Tamu || '').toUpperCase() === 'SISWA DIKLAT') {
+            return 'PEMBELAJARAN';
+          }
+          const tujuanKey = String(row.Tujuan || '').trim().toUpperCase();
+          const match = (this.db.tujuan || []).find(t =>
+            String(t.Tujuan_Kunjungan || '').trim().toUpperCase() === tujuanKey
+          );
+          if (match && match.Bidang) {
+            return String(match.Bidang).trim().toUpperCase();
+          }
+          return '-';
+        },
+
         // Konversi & Format waktu ke WITA (GMT+8)
         formatWITA(val) {
           if (!val) return '-';
@@ -800,7 +819,6 @@
             }
           });
 
-          // Dropdown Tujuan Kunjungan (Unik berdasarkan nama tujuan dari database)
           if (this.tsTujuan) this.tsTujuan.destroy();
           const uniqueTujuanMap = new Map();
           (this.db.tujuan || []).forEach(t => {
@@ -834,7 +852,6 @@
               const found = tujuanOptions.find(t => t.Tujuan_Kunjungan === cleanVal);
               if (found) {
                 this.form.isNewTujuan = false;
-                // Otomatis isi Bidang sesuai database jika tersedia & cocok dengan opsi Bidang
                 const validBidang = this.opsiBidang.map(b => b.toUpperCase());
                 if (found.Bidang && validBidang.includes(found.Bidang)) {
                   this.form.bidang = found.Bidang;
@@ -1035,10 +1052,11 @@
           if (phone.startsWith('0')) phone = '62' + phone.slice(1);
           const waktuIn = this.formatWITA(row.Waktu_Checkin);
           const waktuOut = this.formatWITA(row.Waktu_Checkout);
+          const bidangTxt = this.getBidangDisplay(row);
           
           let msg = '';
           if (type === 'checkin') {
-            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${row.Bidang ? '\n• Bidang: ' + row.Bidang : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}\n• Bidang: ${bidangTxt}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
           } else {
             msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n\nSemoga selamat sampai tujuan!`;
           }
@@ -1063,7 +1081,7 @@
             r.Kendaraan,
             r.Plat_Nomor,
             `"${r.Tujuan}"`,
-            `"${r.Bidang || '-'}"`
+            `"${this.getBidangDisplay(r)}"`
           ]);
           const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
           const link = document.createElement('a');
@@ -1106,7 +1124,7 @@
               const q = this.filter.search.toLowerCase();
               const matchNama = String(p.Nama || '').toLowerCase().includes(q);
               const matchInst = String(p.Institusi || '').toLowerCase().includes(q);
-              const matchBidang = String(p.Bidang || '').toLowerCase().includes(q);
+              const matchBidang = this.getBidangDisplay(p).toLowerCase().includes(q);
               if (!matchNama && !matchInst && !matchBidang) return false;
             }
             return true;
