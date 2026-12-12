@@ -87,6 +87,15 @@
     <!-- Main Content -->
     <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
 
+      <!-- Peringatan jika Backend Apps Script belum di-deploy versi baru -->
+      <div x-show="backendOutdated" x-cloak class="mb-6 p-4 bg-rose-50 border border-rose-300 rounded-xl text-rose-900 text-xs flex items-start gap-3 no-print">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5"></i>
+        <div>
+          <p class="font-bold">Perhatian: Google Apps Script Belum Di-Deploy ke Versi Baru!</p>
+          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar foto tersimpan ke Google Drive dan kolom <strong>Bidang</strong> serta <strong>Warna_Kartu</strong> terekap di database.</p>
+        </div>
+      </div>
+
       <!-- ==================== 1. DASHBOARD ==================== -->
       <section x-show="activeMenu === 'dashboard'" x-cloak>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 no-print">
@@ -143,7 +152,7 @@
                   <th class="px-6 py-3">Waktu Masuk</th>
                   <th class="px-6 py-3">Nama / Kategori</th>
                   <th class="px-6 py-3">Institusi</th>
-                  <th class="px-6 py-3">Tujuan & Bidang</th>
+                  <th class="px-6 py-3">Tujuan, Bidang & Kartu</th>
                   <th class="px-6 py-3">Kendaraan</th>
                   <th class="px-6 py-3">Status</th>
                 </tr>
@@ -159,9 +168,14 @@
                     <td class="px-6 py-3" x-text="row.Institusi"></td>
                     <td class="px-6 py-3">
                       <div class="font-medium text-slate-800" x-text="row.Tujuan"></div>
-                      <div x-show="getBidangText(row)" class="mt-1">
-                        <span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span x-show="getBidangText(row)"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
                           x-text="'Bidang: ' + getBidangText(row)"></span>
+                        <span x-show="getWarnaKartuText(row)"
+                          :class="getKartuPillClass(getWarnaKartuText(row))"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold"
+                          x-text="'Kartu: ' + getWarnaKartuText(row)"></span>
                       </div>
                     </td>
                     <td class="px-6 py-3" x-text="row.Kendaraan + (row.Plat_Nomor !== '-' ? ' (' + row.Plat_Nomor + ')' : '')"></td>
@@ -480,7 +494,7 @@
                   <th class="px-4 py-3">Foto</th>
                   <th class="px-4 py-3">Waktu Masuk/Keluar (WITA)</th>
                   <th class="px-4 py-3">Pengunjung</th>
-                  <th class="px-4 py-3">Institusi, Tujuan & Bidang</th>
+                  <th class="px-4 py-3">Institusi, Tujuan, Bidang & Kartu</th>
                   <th class="px-4 py-3">Kendaraan</th>
                   <th class="px-4 py-3">Status</th>
                   <th class="px-4 py-3 text-right">Aksi</th>
@@ -512,9 +526,14 @@
                     <td class="px-4 py-3">
                       <div class="font-medium text-slate-800" x-text="row.Institusi"></div>
                       <div class="text-xs text-slate-600" x-text="row.Tujuan"></div>
-                      <div x-show="getBidangText(row)" class="mt-1">
-                        <span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span x-show="getBidangText(row)"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
                           x-text="'Bidang: ' + getBidangText(row)"></span>
+                        <span x-show="getWarnaKartuText(row)"
+                          :class="getKartuPillClass(getWarnaKartuText(row))"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold"
+                          x-text="'Kartu: ' + getWarnaKartuText(row)"></span>
                       </div>
                     </td>
                     <td class="px-4 py-3 text-xs">
@@ -677,13 +696,13 @@
   </div>
 
   <script>
-    // URL Web App Google Apps Script Anda
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQJidy6s88deaIRjjNBHaMmSzP85S2uG1mN5YDvPwx0C-AfOC9feRkWT97IWn7zxTggw/exec';
 
     function vmsApp() {
       return {
         activeMenu: 'dashboard',
         sidebarCollapsed: false,
+        backendOutdated: false,
         loading: false,
         loadingText: 'Memuat data...',
         cameraActive: false,
@@ -723,7 +742,7 @@
           kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
           noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
           rombongan: 1, kendaraan: 'Motor', platNomor: '',
-          tujuan: '', bidang: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
+          tujuan: '', bidang: '', warnaKartu: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
         },
         filter: { startDate: '', endDate: '', status: 'ALL', search: '' },
         searchInstitusi: '',
@@ -733,7 +752,6 @@
         tsTujuan: null,
         tsSiswa: null,
 
-        // Helper konversi URL Google Drive menjadi gambar thumbnail & link penuh
         extractDriveFileId(val) {
           const str = String(val || '').trim();
           const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
@@ -758,7 +776,6 @@
           return str;
         },
 
-        // Saran warna kartu visitor berdasarkan Tujuan Kunjungan / Kategori
         get visitorCardRecommendation() {
           const tujuan = String(this.form.tujuan || '').trim().toUpperCase();
           if (!tujuan) return null;
@@ -820,7 +837,6 @@
           return styles.KUNING;
         },
 
-        // Mengambil nilai Bidang langsung dari record pengunjung
         getBidangText(row) {
           if (!row) return '';
           const raw = row.Bidang ?? row.bidang ?? row.BIDANG ?? '';
@@ -832,7 +848,22 @@
           return '';
         },
 
-        // Konversi & Format waktu ke WITA (GMT+8)
+        getWarnaKartuText(row) {
+          if (!row) return '';
+          const raw = row.Warna_Kartu ?? row.warna_kartu ?? row.WARNA_KARTU ?? '';
+          const clean = String(raw).trim();
+          if (clean && clean !== '-') return clean.toUpperCase();
+          return '';
+        },
+
+        getKartuPillClass(warna) {
+          const w = String(warna || '').toUpperCase();
+          if (w === 'BIRU') return 'bg-sky-100 text-sky-800 border border-sky-200';
+          if (w === 'MERAH') return 'bg-rose-100 text-rose-800 border border-rose-200';
+          if (w === 'KUNING') return 'bg-amber-100 text-amber-900 border border-amber-200';
+          return 'bg-slate-100 text-slate-700';
+        },
+
         formatWITA(val) {
           if (!val) return '-';
           const str = String(val).trim();
@@ -861,7 +892,8 @@
 
         async initApp() {
           lucide.createIcons();
-          this.$watch('visitorCardRecommendation', () => {
+          this.$watch('visitorCardRecommendation', (val) => {
+            this.form.warnaKartu = val ? val.warna : '';
             this.$nextTick(() => lucide.createIcons());
           });
           await this.fetchData();
@@ -892,6 +924,7 @@
             const json = await res.json();
             if (json.status === 'success') {
               this.db = json;
+              this.backendOutdated = json.version !== 'v3-drive-bidang-kartu';
               if (this.activeMenu === 'checkin') this.initDropdowns();
             }
           } catch (e) {
@@ -1113,6 +1146,9 @@
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
           }
+
+          this.form.warnaKartu = this.visitorCardRecommendation ? this.visitorCardRecommendation.warna : 'KUNING';
+
           this.loading = true;
           this.loadingText = 'Mengunggah foto ke Google Drive & menyimpan check-in...';
           try {
@@ -1127,7 +1163,7 @@
                 kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
                 noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
                 rombongan: 1, kendaraan: 'Motor', platNomor: '',
-                tujuan: '', bidang: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
+                tujuan: '', bidang: '', warnaKartu: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
               };
               if (this.$refs.photoInput) this.$refs.photoInput.value = '';
               await this.fetchData();
@@ -1136,7 +1172,7 @@
               alert('Gagal menyimpan: ' + (json.message || 'Unknown error'));
             }
           } catch (e) {
-            alert('Terjadi kesalahan saat menyimpan.');
+            alert('Terjadi kesalahan saat menyimpan: ' + e.message);
           }
           this.loading = false;
         },
@@ -1159,11 +1195,12 @@
           const waktuIn = this.formatWITA(row.Waktu_Checkin);
           const waktuOut = this.formatWITA(row.Waktu_Checkout);
           const bidangTxt = this.getBidangText(row);
+          const kartuTxt = this.getWarnaKartuText(row);
           const fotoUrl = String(row.Foto_Base64 || '').startsWith('http') ? row.Foto_Base64 : '';
           
           let msg = '';
           if (type === 'checkin') {
-            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${bidangTxt ? '\n• Bidang: ' + bidangTxt : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})${fotoUrl ? '\n• Foto Kunjungan: ' + fotoUrl : ''}\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${bidangTxt ? '\n• Bidang: ' + bidangTxt : ''}${kartuTxt ? '\n• Kartu Visitor: ' + kartuTxt : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})${fotoUrl ? '\n• Foto Kunjungan: ' + fotoUrl : ''}\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
           } else {
             msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n\nSemoga selamat sampai tujuan!`;
           }
@@ -1171,7 +1208,7 @@
         },
 
         exportCSV() {
-          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Link Foto Drive'];
+          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Warna Kartu', 'Link Foto Drive'];
           const rows = this.filteredVisitors.map(r => [
             r.ID_Kunjungan,
             this.formatWITA(r.Waktu_Checkin),
@@ -1189,6 +1226,7 @@
             r.Plat_Nomor,
             `"${r.Tujuan}"`,
             `"${this.getBidangText(r) || '-'}"`,
+            `"${this.getWarnaKartuText(r) || '-'}"`,
             `"${String(r.Foto_Base64 || '').startsWith('http') ? r.Foto_Base64 : '-'}"`
           ]);
           const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
