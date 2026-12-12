@@ -159,8 +159,10 @@
                     <td class="px-6 py-3" x-text="row.Institusi"></td>
                     <td class="px-6 py-3">
                       <div class="font-medium text-slate-800" x-text="row.Tujuan"></div>
-                      <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
-                        x-text="'Bidang: ' + getBidangDisplay(row)"></span>
+                      <div x-show="getBidangText(row)" class="mt-1">
+                        <span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                          x-text="'Bidang: ' + getBidangText(row)"></span>
+                      </div>
                     </td>
                     <td class="px-6 py-3" x-text="row.Kendaraan + (row.Plat_Nomor !== '-' ? ' (' + row.Plat_Nomor + ')' : '')"></td>
                     <td class="px-6 py-3">
@@ -285,7 +287,7 @@
               <div x-show="form.kategori === 'Umum'">
                 <select id="select-tujuan" placeholder="Pilih dari database atau ketik tujuan baru..."></select>
                 <p x-show="form.isNewTujuan" class="text-[11px] text-indigo-600 mt-1 font-medium">
-                  + Tujuan baru akan otomatis ditambahkan ke Master Tujuan bersama Bidang yang dipilih.
+                  + Tujuan baru akan otomatis ditambahkan ke Master Tujuan.
                 </p>
               </div>
               <template x-if="form.kategori === 'Siswa Diklat'">
@@ -476,8 +478,10 @@
                     <td class="px-4 py-3">
                       <div class="font-medium text-slate-800" x-text="row.Institusi"></div>
                       <div class="text-xs text-slate-600" x-text="row.Tujuan"></div>
-                      <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
-                        x-text="'Bidang: ' + getBidangDisplay(row)"></span>
+                      <div x-show="getBidangText(row)" class="mt-1">
+                        <span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                          x-text="'Bidang: ' + getBidangText(row)"></span>
+                      </div>
                     </td>
                     <td class="px-4 py-3 text-xs">
                       <span x-text="row.Kendaraan"></span>
@@ -556,10 +560,10 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Master Tujuan Kunjungan</h2>
-            <p class="text-sm text-slate-500">Data referensi tujuan kunjungan dan bidang terkait dari Google Spreadsheet (Read-Only).</p>
+            <p class="text-sm text-slate-500">Data referensi tujuan kunjungan dari Google Spreadsheet (Read-Only).</p>
           </div>
           <div class="w-full sm:w-72">
-            <input type="text" x-model="searchTujuan" placeholder="Cari tujuan atau bidang..."
+            <input type="text" x-model="searchTujuan" placeholder="Cari tujuan kunjungan..."
               class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
           </div>
         </div>
@@ -571,21 +575,17 @@
                 <tr>
                   <th class="px-6 py-3">ID</th>
                   <th class="px-6 py-3">Tujuan Kunjungan</th>
-                  <th class="px-6 py-3">Bidang</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="item in filteredTujuan" :key="item.ID || (item.Tujuan_Kunjungan + item.Bidang)">
+                <template x-for="item in filteredTujuan" :key="item.ID || item.Tujuan_Kunjungan">
                   <tr class="hover:bg-slate-50/70">
                     <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID || '-'"></td>
                     <td class="px-6 py-3 font-medium text-slate-800" x-text="item.Tujuan_Kunjungan"></td>
-                    <td class="px-6 py-3">
-                      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700" x-text="item.Bidang || '-'"></span>
-                    </td>
                   </tr>
                 </template>
                 <tr x-show="filteredTujuan.length === 0">
-                  <td colspan="3" class="px-6 py-8 text-center text-slate-400">Tidak ada data tujuan kunjungan yang ditemukan.</td>
+                  <td colspan="2" class="px-6 py-8 text-center text-slate-400">Tidak ada data tujuan kunjungan yang ditemukan.</td>
                 </tr>
               </tbody>
             </table>
@@ -699,21 +699,16 @@
         tsTujuan: null,
         tsSiswa: null,
 
-        // Menampilkan Bidang dari kolom database atau fallback dari Master_Tujuan
-        getBidangDisplay(row) {
-          const direct = String(row.Bidang || '').trim();
-          if (direct && direct !== '-') return direct.toUpperCase();
-          if (String(row.Kategori_Tamu || '').toUpperCase() === 'SISWA DIKLAT') {
+        // Mengambil nilai Bidang langsung dari record pengunjung (tanpa lookup Master_Tujuan)
+        getBidangText(row) {
+          if (!row) return '';
+          const raw = row.Bidang ?? row.bidang ?? row.BIDANG ?? '';
+          const clean = String(raw).trim();
+          if (clean && clean !== '-') return clean.toUpperCase();
+          if (String(row.Kategori_Tamu || '').trim().toUpperCase() === 'SISWA DIKLAT') {
             return 'PEMBELAJARAN';
           }
-          const tujuanKey = String(row.Tujuan || '').trim().toUpperCase();
-          const match = (this.db.tujuan || []).find(t =>
-            String(t.Tujuan_Kunjungan || '').trim().toUpperCase() === tujuanKey
-          );
-          if (match && match.Bidang) {
-            return String(match.Bidang).trim().toUpperCase();
-          }
-          return '-';
+          return '';
         },
 
         // Konversi & Format waktu ke WITA (GMT+8)
@@ -819,15 +814,13 @@
             }
           });
 
+          // Dropdown Tujuan Kunjungan (Murni dari Master_Tujuan, abaikan kombinasi Bidang)
           if (this.tsTujuan) this.tsTujuan.destroy();
           const uniqueTujuanMap = new Map();
           (this.db.tujuan || []).forEach(t => {
             const key = String(t.Tujuan_Kunjungan || '').trim().toUpperCase();
             if (key && !uniqueTujuanMap.has(key)) {
-              uniqueTujuanMap.set(key, {
-                Tujuan_Kunjungan: key,
-                Bidang: String(t.Bidang || '').trim().toUpperCase()
-              });
+              uniqueTujuanMap.set(key, { Tujuan_Kunjungan: key });
             }
           });
           const tujuanOptions = Array.from(uniqueTujuanMap.values());
@@ -850,17 +843,7 @@
               const cleanVal = String(val || '').trim().toUpperCase();
               this.form.tujuan = cleanVal;
               const found = tujuanOptions.find(t => t.Tujuan_Kunjungan === cleanVal);
-              if (found) {
-                this.form.isNewTujuan = false;
-                const validBidang = this.opsiBidang.map(b => b.toUpperCase());
-                if (found.Bidang && validBidang.includes(found.Bidang)) {
-                  this.form.bidang = found.Bidang;
-                }
-              } else if (cleanVal !== '') {
-                this.form.isNewTujuan = true;
-              } else {
-                this.form.isNewTujuan = false;
-              }
+              this.form.isNewTujuan = !found && cleanVal !== '';
             }
           });
 
@@ -1052,11 +1035,11 @@
           if (phone.startsWith('0')) phone = '62' + phone.slice(1);
           const waktuIn = this.formatWITA(row.Waktu_Checkin);
           const waktuOut = this.formatWITA(row.Waktu_Checkout);
-          const bidangTxt = this.getBidangDisplay(row);
+          const bidangTxt = this.getBidangText(row);
           
           let msg = '';
           if (type === 'checkin') {
-            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}\n• Bidang: ${bidangTxt}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${bidangTxt ? '\n• Bidang: ' + bidangTxt : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
           } else {
             msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n\nSemoga selamat sampai tujuan!`;
           }
@@ -1081,7 +1064,7 @@
             r.Kendaraan,
             r.Plat_Nomor,
             `"${r.Tujuan}"`,
-            `"${this.getBidangDisplay(r)}"`
+            `"${this.getBidangText(r) || '-'}"`
           ]);
           const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
           const link = document.createElement('a');
@@ -1124,7 +1107,7 @@
               const q = this.filter.search.toLowerCase();
               const matchNama = String(p.Nama || '').toLowerCase().includes(q);
               const matchInst = String(p.Institusi || '').toLowerCase().includes(q);
-              const matchBidang = this.getBidangDisplay(p).toLowerCase().includes(q);
+              const matchBidang = this.getBidangText(p).toLowerCase().includes(q);
               if (!matchNama && !matchInst && !matchBidang) return false;
             }
             return true;
@@ -1143,11 +1126,18 @@
 
         get filteredTujuan() {
           const list = this.db.tujuan || [];
-          if (!this.searchTujuan) return list;
+          const uniqueMap = new Map();
+          list.forEach(t => {
+            const key = String(t.Tujuan_Kunjungan || '').trim().toUpperCase();
+            if (key && !uniqueMap.has(key)) {
+              uniqueMap.set(key, { ID: t.ID, Tujuan_Kunjungan: key });
+            }
+          });
+          const uniqueList = Array.from(uniqueMap.values());
+          if (!this.searchTujuan) return uniqueList;
           const q = this.searchTujuan.toLowerCase();
-          return list.filter(t =>
-            String(t.Tujuan_Kunjungan || '').toLowerCase().includes(q) ||
-            String(t.Bidang || '').toLowerCase().includes(q)
+          return uniqueList.filter(t =>
+            String(t.Tujuan_Kunjungan || '').toLowerCase().includes(q)
           );
         },
 
