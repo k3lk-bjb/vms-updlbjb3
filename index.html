@@ -403,7 +403,33 @@
             </div>
           </div>
 
-          <div class="pt-4 flex justify-end">
+          <!-- Saran Warna Kartu Visitor (Muncul setelah Tujuan Kunjungan dipilih) -->
+          <div x-show="visitorCardRecommendation" x-transition
+            :class="visitorCardRecommendation ? visitorCardRecommendation.boxClass : ''"
+            class="p-4 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div :class="visitorCardRecommendation ? visitorCardRecommendation.badgeClass : ''"
+                class="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                <i data-lucide="id-card" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider opacity-80">Saran Warna Kartu Visitor</p>
+                <p class="text-base font-extrabold tracking-tight mt-0.5"
+                  x-text="visitorCardRecommendation ? ('KARTU VISITOR WARNA ' + visitorCardRecommendation.warna) : ''"></p>
+                <p class="text-xs mt-1 opacity-90 flex items-center gap-1.5">
+                  <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                  <span>Kartu visitor dapat disesuaikan dengan kebutuhan</span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-center">
+              <span :class="visitorCardRecommendation ? visitorCardRecommendation.pillClass : ''"
+                class="px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm"
+                x-text="visitorCardRecommendation ? visitorCardRecommendation.warna : ''"></span>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
             <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg text-sm shadow-sm transition">
               Simpan & Check-In Pengunjung
             </button>
@@ -644,7 +670,7 @@
 
   <script>
     // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQJidy6s88deaIRjjNBHaMmSzP85S2uG1mN5YDvPwx0C-AfOC9feRkWT97IWn7zxTggw/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/PASTE_YOUR_WEB_APP_ID_HERE/exec';
 
     function vmsApp() {
       return {
@@ -699,7 +725,70 @@
         tsTujuan: null,
         tsSiswa: null,
 
-        // Mengambil nilai Bidang langsung dari record pengunjung (tanpa lookup Master_Tujuan)
+        // Saran warna kartu visitor berdasarkan Tujuan Kunjungan / Kategori
+        get visitorCardRecommendation() {
+          const tujuan = String(this.form.tujuan || '').trim().toUpperCase();
+          if (!tujuan) return null;
+
+          const styles = {
+            KUNING: {
+              warna: 'KUNING',
+              boxClass: 'bg-amber-50 border-amber-300 text-amber-950',
+              badgeClass: 'bg-amber-400 text-amber-950',
+              pillClass: 'bg-amber-400 text-amber-950'
+            },
+            BIRU: {
+              warna: 'BIRU',
+              boxClass: 'bg-sky-50 border-sky-300 text-sky-950',
+              badgeClass: 'bg-sky-600 text-white',
+              pillClass: 'bg-sky-600 text-white'
+            },
+            MERAH: {
+              warna: 'MERAH',
+              boxClass: 'bg-rose-50 border-rose-300 text-rose-950',
+              badgeClass: 'bg-rose-600 text-white',
+              pillClass: 'bg-rose-600 text-white'
+            }
+          };
+
+          if (
+            this.form.kategori === 'Siswa Diklat' ||
+            tujuan.includes('SISWA DIKLAT') ||
+            tujuan.includes('PENGIRIMAN') ||
+            tujuan.includes('DOKUMEN') ||
+            tujuan.includes('PAKET') ||
+            tujuan.includes('BARANG')
+          ) {
+            return styles.BIRU;
+          }
+
+          if (
+            tujuan.includes('AUDIT') ||
+            tujuan.includes('SURVEY') ||
+            tujuan.includes('SURVEI') ||
+            tujuan.includes('UJI')
+          ) {
+            return styles.MERAH;
+          }
+
+          if (
+            tujuan.includes('RAPAT') ||
+            tujuan.includes('MEETING') ||
+            tujuan.includes('KOORDINASI') ||
+            tujuan.includes('MAINTENANCE') ||
+            tujuan.includes('PERBAIKAN') ||
+            tujuan.includes('PKL') ||
+            tujuan.includes('MAGANG') ||
+            tujuan.includes('KONSTRUKSI')
+          ) {
+            return styles.KUNING;
+          }
+
+          // Default jika tujuan baru di luar daftar utama
+          return styles.KUNING;
+        },
+
+        // Mengambil nilai Bidang langsung dari record pengunjung
         getBidangText(row) {
           if (!row) return '';
           const raw = row.Bidang ?? row.bidang ?? row.BIDANG ?? '';
@@ -740,6 +829,9 @@
 
         async initApp() {
           lucide.createIcons();
+          this.$watch('visitorCardRecommendation', () => {
+            this.$nextTick(() => lucide.createIcons());
+          });
           await this.fetchData();
         },
 
@@ -814,7 +906,6 @@
             }
           });
 
-          // Dropdown Tujuan Kunjungan (Murni dari Master_Tujuan, abaikan kombinasi Bidang)
           if (this.tsTujuan) this.tsTujuan.destroy();
           const uniqueTujuanMap = new Map();
           (this.db.tujuan || []).forEach(t => {
