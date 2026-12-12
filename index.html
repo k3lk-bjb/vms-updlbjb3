@@ -92,7 +92,7 @@
         <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5"></i>
         <div>
           <p class="font-bold">Perhatian: Google Apps Script Belum Di-Deploy ke Versi Baru!</p>
-          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar foto tersimpan ke Google Drive dan kolom <strong>Bidang</strong> serta <strong>Warna_Kartu</strong> terekap di database.</p>
+          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar pembaruan aturan warna kartu tersinkronisasi di database.</p>
         </div>
       </div>
 
@@ -791,42 +791,56 @@
           return str;
         },
 
+        // Ketentuan Saran Warna Kartu Visitor Terbaru
         get visitorCardRecommendation() {
           const tujuan = String(this.form.tujuan || '').trim().toUpperCase();
           if (!tujuan) return null;
 
           const styles = {
-            KUNING: {
-              warna: 'KUNING',
-              boxClass: 'bg-amber-50 border-amber-300 text-amber-950',
-              badgeClass: 'bg-amber-400 text-amber-950',
-              pillClass: 'bg-amber-400 text-amber-950'
-            },
             BIRU: {
               warna: 'BIRU',
               boxClass: 'bg-sky-50 border-sky-300 text-sky-950',
               badgeClass: 'bg-sky-600 text-white',
               pillClass: 'bg-sky-600 text-white'
             },
+            KUNING: {
+              warna: 'KUNING',
+              boxClass: 'bg-amber-50 border-amber-300 text-amber-950',
+              badgeClass: 'bg-amber-400 text-amber-950',
+              pillClass: 'bg-amber-400 text-amber-950'
+            },
             MERAH: {
               warna: 'MERAH',
               boxClass: 'bg-rose-50 border-rose-300 text-rose-950',
               badgeClass: 'bg-rose-600 text-white',
               pillClass: 'bg-rose-600 text-white'
+            },
+            HIJAU: {
+              warna: 'HIJAU',
+              boxClass: 'bg-emerald-50 border-emerald-300 text-emerald-950',
+              badgeClass: 'bg-emerald-600 text-white',
+              pillClass: 'bg-emerald-600 text-white'
             }
           };
 
+          // 1. BIRU: Siswa Diklat, Rapat / Meeting Koordinasi, Pengiriman Dokumen / Paket / Barang, Tamu Inap
           if (
             this.form.kategori === 'Siswa Diklat' ||
             tujuan.includes('SISWA DIKLAT') ||
+            tujuan.includes('RAPAT') ||
+            tujuan.includes('MEETING') ||
+            tujuan.includes('KOORDINASI') ||
             tujuan.includes('PENGIRIMAN') ||
             tujuan.includes('DOKUMEN') ||
             tujuan.includes('PAKET') ||
-            tujuan.includes('BARANG')
+            tujuan.includes('BARANG') ||
+            tujuan.includes('TAMU INAP') ||
+            tujuan.includes('MENGINAP')
           ) {
             return styles.BIRU;
           }
 
+          // 2. MERAH: Audit / Survey / Uji
           if (
             tujuan.includes('AUDIT') ||
             tujuan.includes('SURVEY') ||
@@ -836,20 +850,20 @@
             return styles.MERAH;
           }
 
+          // 3. KUNING: Maintenance / Perbaikan, PKL / Magang, Pengerjaan Konstruksi, Pengambilan Limbah
           if (
-            tujuan.includes('RAPAT') ||
-            tujuan.includes('MEETING') ||
-            tujuan.includes('KOORDINASI') ||
             tujuan.includes('MAINTENANCE') ||
             tujuan.includes('PERBAIKAN') ||
             tujuan.includes('PKL') ||
             tujuan.includes('MAGANG') ||
-            tujuan.includes('KONSTRUKSI')
+            tujuan.includes('KONSTRUKSI') ||
+            tujuan.includes('LIMBAH')
           ) {
             return styles.KUNING;
           }
 
-          return styles.KUNING;
+          // 4. Default: HIJAU hingga ada perubahan ketentuan
+          return styles.HIJAU;
         },
 
         getBidangText(row) {
@@ -876,6 +890,7 @@
           if (w === 'BIRU') return 'bg-sky-100 text-sky-800 border border-sky-200';
           if (w === 'MERAH') return 'bg-rose-100 text-rose-800 border border-rose-200';
           if (w === 'KUNING') return 'bg-amber-100 text-amber-900 border border-amber-200';
+          if (w === 'HIJAU') return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
           return 'bg-slate-100 text-slate-700';
         },
 
@@ -1162,7 +1177,7 @@
             return;
           }
 
-          this.form.warnaKartu = this.visitorCardRecommendation ? this.visitorCardRecommendation.warna : 'KUNING';
+          this.form.warnaKartu = this.visitorCardRecommendation ? this.visitorCardRecommendation.warna : 'HIJAU';
 
           this.loading = true;
           this.loadingText = 'Mengunggah foto ke Google Drive & menyimpan check-in...';
@@ -1261,11 +1276,9 @@
           const list = this.todayVisitors;
           const totalOrang = list.reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
 
-          // Total seluruh kendaraan tamu yang masuk hari ini
           const motorHariIni = list.filter(i => i.Kendaraan === 'Motor').length;
           const mobilHariIni = list.filter(i => i.Kendaraan === 'Mobil').length;
 
-          // Pengunjung & kendaraan yang masih aktif (belum checkout)
           const aktifList = list.filter(i => i.Status === 'AKTIF');
           const motorAktif = aktifList.filter(i => i.Kendaraan === 'Motor').length;
           const mobilAktif = aktifList.filter(i => i.Kendaraan === 'Mobil').length;
