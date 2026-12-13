@@ -174,3 +174,1214 @@
                   <th class="px-6 py-3">Waktu Masuk</th>
                   <th class="px-6 py-3">Nama / Kategori</th>
                   <th class="px-6 py-3">Institusi</th>
+                  <th class="px-6 py-3">Tujuan, Bidang & Kartu</th>
+                  <th class="px-6 py-3">Kendaraan</th>
+                  <th class="px-6 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="row in todayVisitors" :key="row.ID_Kunjungan">
+                  <tr>
+                    <td class="px-6 py-3 whitespace-nowrap font-mono text-xs" x-text="formatWITA(row.Waktu_Checkin)"></td>
+                    <td class="px-6 py-3 font-medium">
+                      <span x-text="row.Nama"></span>
+                      <span class="block text-xs text-slate-400" x-text="row.Kategori_Tamu + ' (' + row.Jml_Rombongan + ' org)'"></span>
+                    </td>
+                    <td class="px-6 py-3" x-text="row.Institusi"></td>
+                    <td class="px-6 py-3">
+                      <div class="font-medium text-slate-800" x-text="row.Tujuan"></div>
+                      <div x-show="getKeteranganText(row)" class="text-xs text-slate-500 italic mt-0.5" x-text="'Ket: ' + getKeteranganText(row)"></div>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span x-show="getBidangText(row)"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                          x-text="'Bidang: ' + getBidangText(row)"></span>
+                        <span x-show="getWarnaKartuText(row)"
+                          :class="getKartuPillClass(getWarnaKartuText(row))"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold"
+                          x-text="'Kartu: ' + getWarnaKartuText(row)"></span>
+                      </div>
+                    </td>
+                    <td class="px-6 py-3" x-text="row.Kendaraan + (row.Plat_Nomor !== '-' ? ' (' + row.Plat_Nomor + ')' : '')"></td>
+                    <td class="px-6 py-3">
+                      <span :class="row.Status === 'AKTIF' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'"
+                        class="px-2.5 py-0.5 rounded-full text-xs font-medium" x-text="row.Status"></span>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="todayVisitors.length === 0">
+                  <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada pengunjung hari ini.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. FORM CHECKIN ==================== -->
+      <section x-show="activeMenu === 'checkin'" x-cloak>
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-900">Form Check-In Pengunjung</h2>
+          <p class="text-sm text-slate-500">Lengkapi data tamu dan foto pengunjung sebelum memasuki area UPDL BJB.</p>
+        </div>
+
+        <form @submit.prevent="submitCheckin" class="bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-2">Kategori Pengunjung</label>
+            <div class="grid grid-cols-2 gap-3 max-w-md">
+              <button type="button" @click="setKategori('Umum')"
+                :class="form.kategori === 'Umum' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'"
+                class="py-2.5 px-4 border rounded-lg text-sm font-medium transition">Tamu Umum / Dinas</button>
+              <button type="button" @click="setKategori('Siswa Diklat')"
+                :class="form.kategori === 'Siswa Diklat' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'"
+                class="py-2.5 px-4 border rounded-lg text-sm font-medium transition">Siswa Diklat</button>
+            </div>
+          </div>
+
+          <!-- Informasi Tambahan Judul Pembelajaran (Muncul saat Siswa Diklat dipilih) -->
+          <div x-show="form.kategori === 'Siswa Diklat'" x-transition
+            class="p-4 bg-indigo-50/80 border border-indigo-200 rounded-xl flex items-start gap-3">
+            <div class="p-2 bg-indigo-100 text-indigo-700 rounded-lg flex-shrink-0">
+              <i data-lucide="book-open" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Judul Pembelajaran Peserta Diklat</p>
+              <p class="text-sm font-bold text-slate-900 mt-0.5"
+                x-text="form.judulPembelajaran || 'Silakan pilih nama siswa diklat terlebih dahulu...'"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 1. Nama -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap *</label>
+              <template x-if="form.kategori === 'Umum'">
+                <input type="text" x-model="form.nama" @input="form.nama = form.nama.toUpperCase()" required
+                  placeholder="Contoh: BUDI SANTOSO"
+                  class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </template>
+              <div x-show="form.kategori === 'Siswa Diklat'">
+                <select id="select-siswa" placeholder="Cari nama, NIS/NIP, atau judul pembelajaran..."></select>
+              </div>
+            </div>
+
+            <!-- 2. Institusi + Jenis Institusi (Jika Baru) -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Asal Institusi / Perusahaan *</label>
+              <div x-show="form.kategori === 'Umum'">
+                <select id="select-institusi" placeholder="Pilih atau ketik institusi baru..."></select>
+                <div x-show="form.isNewInstitusi" class="mt-2 p-3 bg-indigo-50/80 border border-indigo-200 rounded-lg">
+                  <label class="block text-xs font-semibold text-indigo-800 mb-1">Institusi Baru — Pilih Jenis Institusi *</label>
+                  <select x-model="form.jenisInstitusi" :required="form.isNewInstitusi"
+                    class="w-full rounded-md border-indigo-200 bg-white border px-2.5 py-1.5 text-xs">
+                    <option value="">-- Pilih Jenis Institusi --</option>
+                    <template x-for="j in opsiJenisInstitusi" :key="j">
+                      <option :value="j.toUpperCase()" x-text="j"></option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+              <template x-if="form.kategori === 'Siswa Diklat'">
+                <input type="text" x-model="form.institusi" readonly
+                  class="w-full rounded-lg bg-slate-100 border-slate-300 border px-3.5 py-2 text-sm text-slate-600" />
+              </template>
+            </div>
+
+            <!-- 3. Identitas -->
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Identitas *</label>
+                <select x-model="form.jenisId" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm">
+                  <option value="KTP">KTP</option>
+                  <option value="SIM">SIM</option>
+                  <option value="PASPOR">Paspor</option>
+                  <option value="KARTU PELAJAR">Kartu Pelajar / ID</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Nomor Identitas *</label>
+                <input type="text" x-model="form.nomorId" required placeholder="Masukkan nomor identitas"
+                  class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm" />
+              </div>
+            </div>
+
+            <!-- 4. Kontak -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">No. HP / WhatsApp *</label>
+                <input type="tel" x-model="form.noHp" required placeholder="08123456789"
+                  class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Email (Opsional)</label>
+                <input type="email" x-model="form.email" placeholder="nama@email.com"
+                  class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm" />
+              </div>
+            </div>
+
+            <!-- 5. Field Terpisah: Tujuan Kunjungan (Database) -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Tujuan Kunjungan *</label>
+              <div x-show="form.kategori === 'Umum'">
+                <select id="select-tujuan" placeholder="Pilih dari database atau ketik tujuan baru..."></select>
+                <p x-show="form.isNewTujuan" class="text-[11px] text-indigo-600 mt-1 font-medium">
+                  + Tujuan baru akan otomatis ditambahkan ke Master Tujuan.
+                </p>
+              </div>
+              <template x-if="form.kategori === 'Siswa Diklat'">
+                <input type="text" :value="form.tujuan" readonly
+                  class="w-full rounded-lg bg-slate-100 border-slate-300 border px-3.5 py-2 text-sm font-medium text-indigo-700" />
+              </template>
+            </div>
+
+            <!-- 6. Field Terpisah: Bidang -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Bidang *</label>
+              <template x-if="form.kategori === 'Umum'">
+                <select x-model="form.bidang" required
+                  class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <option value="">-- Pilih Bidang --</option>
+                  <template x-for="b in opsiBidang" :key="b">
+                    <option :value="b.toUpperCase()" x-text="b"></option>
+                  </template>
+                </select>
+              </template>
+              <template x-if="form.kategori === 'Siswa Diklat'">
+                <input type="text" value="PEMBELAJARAN" readonly
+                  class="w-full rounded-lg bg-slate-100 border-slate-300 border px-3.5 py-2 text-sm font-medium text-indigo-700" />
+              </template>
+            </div>
+
+            <!-- 7. Field Baru: Keterangan (Tepat setelah Bidang) -->
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-slate-700 mb-1">Keterangan <span class="text-xs font-normal text-slate-400">(Opsional — misal: bertemu PIC tertentu, nomor surat tugas, dll)</span></label>
+              <input type="text" x-model="form.keterangan" @input="form.keterangan = form.keterangan.toUpperCase()"
+                placeholder="Masukkan keterangan tambahan kunjungan (jika ada)..."
+                class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+
+            <!-- 8. Rombongan -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Jumlah Rombongan (Orang) *</label>
+              <input type="number" min="1" x-model="form.rombongan" required
+                class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm" />
+            </div>
+
+            <!-- 9. Kendaraan & Plat Nomor -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Kendaraan *</label>
+                <select x-model="form.kendaraan" @change="if(form.kendaraan === 'Umum') form.platNomor = ''"
+                  class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm">
+                  <option value="Motor">Motor</option>
+                  <option value="Mobil">Mobil</option>
+                  <option value="Umum">Kendaraan Umum</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Plat Nomor</label>
+                <input type="text" x-model="form.platNomor" @input="form.platNomor = form.platNomor.toUpperCase()"
+                  :disabled="form.kendaraan === 'Umum'"
+                  :required="form.kendaraan !== 'Umum'"
+                  :placeholder="form.kendaraan === 'Umum' ? 'Nonaktif' : 'DA 1234 XX'"
+                  class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm uppercase disabled:bg-slate-100 disabled:text-slate-400" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Kamera & Unggah Foto Pengunjung (WAJIB) -->
+          <div id="photo-section" class="border-t border-slate-100 pt-6">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-medium text-slate-700">
+                Foto Pengunjung <span class="text-rose-600 font-bold">*</span>
+                <span class="text-xs font-normal text-slate-400 ml-1">(Wajib diambil dari kamera atau diunggah — otomatis tersimpan ke Google Drive)</span>
+              </label>
+              <span x-show="form.foto" class="text-xs font-medium text-emerald-600 flex items-center gap-1">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Foto siap diunggah ke Drive
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-start gap-4">
+              <div :class="!form.foto ? 'border-amber-300 bg-amber-50/40' : 'border-emerald-300 bg-slate-100'"
+                class="w-52 h-40 rounded-xl border-2 border-dashed overflow-hidden flex items-center justify-center relative flex-shrink-0">
+                <video x-ref="video" x-show="cameraActive" autoplay playsinline class="w-full h-full object-cover"></video>
+                <img x-show="!cameraActive && form.foto" :src="form.foto" class="w-full h-full object-cover" />
+                <div x-show="!cameraActive && !form.foto" class="text-center px-3">
+                  <i data-lucide="image-plus" class="w-6 h-6 text-slate-400 mx-auto mb-1"></i>
+                  <span class="text-xs text-slate-500 block">Belum ada foto</span>
+                  <span class="text-[10px] text-rose-500 font-medium">Wajib diisi</span>
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" x-show="!cameraActive" @click="startCamera()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-800 text-white text-xs font-medium rounded-lg hover:bg-slate-700 transition">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i> Buka Kamera
+                  </button>
+                  <button type="button" x-show="cameraActive" @click="capturePhoto()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg hover:bg-emerald-500 transition">
+                    <i data-lucide="aperture" class="w-3.5 h-3.5"></i> Ambil Foto
+                  </button>
+                  <button type="button" x-show="cameraActive" @click="stopCamera()"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-300 transition">
+                    Batal
+                  </button>
+
+                  <!-- Tombol Unggah Foto -->
+                  <label x-show="!cameraActive"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-medium rounded-lg hover:bg-indigo-100 cursor-pointer transition">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Unggah Foto
+                    <input type="file" x-ref="photoInput" accept="image/*" @change="handlePhotoUpload($event)" class="hidden" />
+                  </label>
+
+                  <!-- Hapus Foto -->
+                  <button type="button" x-show="!cameraActive && form.foto" @click="clearPhoto()"
+                    class="inline-flex items-center gap-1 px-3 py-2 bg-rose-50 text-rose-600 border border-rose-200 text-xs font-medium rounded-lg hover:bg-rose-100 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                  </button>
+                </div>
+
+                <p class="text-xs text-slate-400">
+                  Pilih <strong>Buka Kamera</strong> untuk foto langsung atau <strong>Unggah Foto</strong> dari galeri/komputer (JPG/PNG). Foto otomatis diunggah ke Google Drive dan tautannya direkap di database.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Saran Warna Kartu Visitor (Muncul setelah Tujuan Kunjungan dipilih) -->
+          <div x-show="visitorCardRecommendation" x-transition
+            :class="visitorCardRecommendation ? visitorCardRecommendation.boxClass : ''"
+            class="p-4 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div :class="visitorCardRecommendation ? visitorCardRecommendation.badgeClass : ''"
+                class="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                <i data-lucide="id-card" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider opacity-80">Saran Warna Kartu Visitor</p>
+                <p class="text-base font-extrabold tracking-tight mt-0.5"
+                  x-text="visitorCardRecommendation ? ('KARTU VISITOR WARNA ' + visitorCardRecommendation.warna) : ''"></p>
+                <p class="text-xs mt-1 opacity-90 flex items-center gap-1.5">
+                  <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                  <span>Kartu visitor dapat disesuaikan dengan kebutuhan</span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-center">
+              <span :class="visitorCardRecommendation ? visitorCardRecommendation.pillClass : ''"
+                class="px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm"
+                x-text="visitorCardRecommendation ? visitorCardRecommendation.warna : ''"></span>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg text-sm shadow-sm transition">
+              Simpan & Check-In Pengunjung
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ==================== 3. DATA PENGUNJUNG ==================== -->
+      <section x-show="activeMenu === 'pengunjung'" x-cloak>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Database Pengunjung</h2>
+            <p class="text-sm text-slate-500">Kelola status checkout, lihat foto Google Drive, kirim notifikasi WA, dan export laporan (WITA / GMT+8).</p>
+          </div>
+          <button @click="exportCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+            <i data-lucide="download" class="w-4 h-4"></i> Export Excel (CSV)
+          </button>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-slate-200 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Dari Tanggal</label>
+            <input type="date" x-model="filter.startDate" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Sampai Tanggal</label>
+            <input type="date" x-model="filter.endDate" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Status Kunjungan</label>
+            <select x-model="filter.status" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="ALL">Semua Status</option>
+              <option value="AKTIF">Aktif (Belum Pulang)</option>
+              <option value="SELESAI">Sudah Checkout</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Cari Nama / Institusi / Bidang / Ket.</label>
+            <input type="text" x-model="filter.search" placeholder="Ketik kata kunci..." class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">Foto</th>
+                  <th class="px-4 py-3">Waktu Masuk/Keluar (WITA)</th>
+                  <th class="px-4 py-3">Pengunjung</th>
+                  <th class="px-4 py-3">Institusi, Tujuan, Bidang & Kartu</th>
+                  <th class="px-4 py-3">Kendaraan</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="row in filteredVisitors" :key="row.ID_Kunjungan">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-4 py-3">
+                      <template x-if="getPhotoThumbnailUrl(row.Foto_Base64)">
+                        <a :href="getPhotoFullUrl(row.Foto_Base64)" target="_blank" title="Klik untuk melihat foto di Google Drive" class="inline-block group relative">
+                          <img :src="getPhotoThumbnailUrl(row.Foto_Base64)"
+                            referrerpolicy="no-referrer"
+                            class="w-10 h-10 rounded-full object-cover border border-slate-200 group-hover:ring-2 group-hover:ring-indigo-500 transition" />
+                        </a>
+                      </template>
+                      <template x-if="!getPhotoThumbnailUrl(row.Foto_Base64)">
+                        <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-500" x-text="row.Nama.charAt(0)"></div>
+                      </template>
+                    </td>
+                    <td class="px-4 py-3 text-xs whitespace-nowrap font-mono">
+                      <div class="font-medium text-slate-700" x-text="'In : ' + formatWITA(row.Waktu_Checkin)"></div>
+                      <div class="text-slate-400" x-text="row.Waktu_Checkout ? 'Out: ' + formatWITA(row.Waktu_Checkout) : 'Out: -'"></div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="font-semibold text-slate-800" x-text="row.Nama"></div>
+                      <div class="text-xs text-slate-500" x-text="row.No_HP + ' • ' + row.Jml_Rombongan + ' org'"></div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="font-medium text-slate-800" x-text="row.Institusi"></div>
+                      <div class="text-xs text-slate-600" x-text="row.Tujuan"></div>
+                      <div x-show="getKeteranganText(row)" class="text-xs text-slate-500 italic mt-0.5" x-text="'Ket: ' + getKeteranganText(row)"></div>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span x-show="getBidangText(row)"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-50 text-indigo-700"
+                          x-text="'Bidang: ' + getBidangText(row)"></span>
+                        <span x-show="getWarnaKartuText(row)"
+                          :class="getKartuPillClass(getWarnaKartuText(row))"
+                          class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold"
+                          x-text="'Kartu: ' + getWarnaKartuText(row)"></span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 text-xs">
+                      <span x-text="row.Kendaraan"></span>
+                      <span class="block font-mono text-slate-500" x-text="row.Plat_Nomor"></span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span :class="row.Status === 'AKTIF' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'"
+                        class="px-2.5 py-0.5 rounded-full text-xs font-medium" x-text="row.Status"></span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      <button x-show="row.Status === 'AKTIF'" @click="doCheckout(row.ID_Kunjungan)"
+                        class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-xs font-medium">
+                        Checkout
+                      </button>
+                      <a :href="generateWaLink(row, 'checkin')" target="_blank"
+                        class="inline-block px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded text-xs font-medium">
+                        WA In
+                      </a>
+                      <a x-show="row.Status === 'SELESAI'" :href="generateWaLink(row, 'checkout')" target="_blank"
+                        class="inline-block px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded text-xs font-medium">
+                        WA Out
+                      </a>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. MASTER INSTITUSI (READ-ONLY) ==================== -->
+      <section x-show="activeMenu === 'institusi'" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Institusi</h2>
+            <p class="text-sm text-slate-500">Data referensi institusi dari Google Spreadsheet (Read-Only).</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" x-model="searchInstitusi" placeholder="Cari nama atau jenis institusi..."
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-6 py-3">ID</th>
+                  <th class="px-6 py-3">Nama Institusi</th>
+                  <th class="px-6 py-3">Jenis Institusi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="item in filteredInstitusi" :key="item.ID || item.Nama_Institusi">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID || '-'"></td>
+                    <td class="px-6 py-3 font-medium text-slate-800" x-text="item.Nama_Institusi"></td>
+                    <td class="px-6 py-3">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700" x-text="item.Jenis_Institusi || '-'"></span>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="filteredInstitusi.length === 0">
+                  <td colspan="3" class="px-6 py-8 text-center text-slate-400">Tidak ada data institusi yang ditemukan.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. MASTER TUJUAN (READ-ONLY) ==================== -->
+      <section x-show="activeMenu === 'tujuan'" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Tujuan Kunjungan</h2>
+            <p class="text-sm text-slate-500">Data referensi tujuan kunjungan dari Google Spreadsheet (Read-Only).</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" x-model="searchTujuan" placeholder="Cari tujuan kunjungan..."
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-6 py-3">ID</th>
+                  <th class="px-6 py-3">Tujuan Kunjungan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="item in filteredTujuan" :key="item.ID || item.Tujuan_Kunjungan">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs text-slate-400" x-text="item.ID || '-'"></td>
+                    <td class="px-6 py-3 font-medium text-slate-800" x-text="item.Tujuan_Kunjungan"></td>
+                  </tr>
+                </template>
+                <tr x-show="filteredTujuan.length === 0">
+                  <td colspan="2" class="px-6 py-8 text-center text-slate-400">Tidak ada data tujuan kunjungan yang ditemukan.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. MASTER SISWA (READ-ONLY) ==================== -->
+      <section x-show="activeMenu === 'siswa'" x-cloak>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Master Siswa Diklat</h2>
+            <p class="text-sm text-slate-500">Data referensi peserta diklat dari Google Spreadsheet (Read-Only).</p>
+          </div>
+          <div class="w-full sm:w-72">
+            <input type="text" x-model="searchSiswa" placeholder="Cari NIS/NIP, nama, atau pembelajaran..."
+              class="w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white" />
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-6 py-3">NIS / NIP</th>
+                  <th class="px-6 py-3">Nama Siswa</th>
+                  <th class="px-6 py-3">Asal Institusi</th>
+                  <th class="px-6 py-3">No. HP</th>
+                  <th class="px-6 py-3">Judul Pembelajaran</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <template x-for="s in filteredSiswa" :key="s.NIS_NIP">
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-6 py-3 font-mono text-xs" x-text="s.NIS_NIP"></td>
+                    <td class="px-6 py-3 font-medium" x-text="s.Nama_Siswa"></td>
+                    <td class="px-6 py-3" x-text="s.Asal_Institusi"></td>
+                    <td class="px-6 py-3" x-text="s.No_HP"></td>
+                    <td class="px-6 py-3">
+                      <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700" x-text="s.Judul_Pembelajaran || '-'"></span>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="filteredSiswa.length === 0">
+                  <td colspan="5" class="px-6 py-8 text-center text-slate-400">Tidak ada data siswa yang ditemukan.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQJidy6s88deaIRjjNBHaMmSzP85S2uG1mN5YDvPwx0C-AfOC9feRkWT97IWn7zxTggw/exec';
+
+    function vmsApp() {
+      return {
+        activeMenu: 'dashboard',
+        sidebarCollapsed: false,
+        backendOutdated: false,
+        loading: false,
+        loadingText: 'Memuat data...',
+        cameraActive: false,
+        stream: null,
+        todayStr: new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Makassar',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date()),
+        opsiBidang: [
+          'Manajemen',
+          'Sarana / Umum',
+          'Keuangan',
+          'Pengadaan',
+          'Pembelajaran',
+          'K3LK'
+        ],
+        opsiJenisInstitusi: [
+          'PLN Grup',
+          'Instansi Pemerintah',
+          'BUMN / Swasta',
+          'Akademisi / Pendidikan',
+          'Vendor / Mitra',
+          'Masyarakat Umum'
+        ],
+        menus: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'checkin', label: 'Form Check-In', icon: 'user-plus' },
+          { id: 'pengunjung', label: 'Data Pengunjung', icon: 'users' },
+          { id: 'institusi', label: 'Master Institusi', icon: 'building-2' },
+          { id: 'tujuan', label: 'Master Tujuan', icon: 'target' },
+          { id: 'siswa', label: 'Master Siswa', icon: 'graduation-cap' }
+        ],
+        db: { pengunjung: [], institusi: [], tujuan: [], siswa: [] },
+        form: {
+          kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
+          noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
+          rombongan: 1, kendaraan: 'Motor', platNomor: '',
+          tujuan: '', bidang: '', keterangan: '', warnaKartu: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
+        },
+        filter: { startDate: '', endDate: '', status: 'ALL', search: '' },
+        searchInstitusi: '',
+        searchTujuan: '',
+        searchSiswa: '',
+        tsInstitusi: null,
+        tsTujuan: null,
+        tsSiswa: null,
+
+        extractDriveFileId(val) {
+          const str = String(val || '').trim();
+          const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+          return match ? match[1] : null;
+        },
+
+        getPhotoThumbnailUrl(val) {
+          const str = String(val || '').trim();
+          if (!str || str === '-') return '';
+          if (str.startsWith('data:image')) return str;
+          const fileId = this.extractDriveFileId(str);
+          if (fileId) return `https://drive.google.com/thumbnail?id=${fileId}&sz=w200`;
+          if (str.startsWith('http')) return str;
+          return '';
+        },
+
+        getPhotoFullUrl(val) {
+          const str = String(val || '').trim();
+          if (str.startsWith('data:image')) return str;
+          const fileId = this.extractDriveFileId(str);
+          if (fileId) return `https://drive.google.com/file/d/${fileId}/view`;
+          return str;
+        },
+
+        // Ketentuan Saran Warna Kartu Visitor
+        get visitorCardRecommendation() {
+          const tujuan = String(this.form.tujuan || '').trim().toUpperCase();
+          if (!tujuan) return null;
+
+          const styles = {
+            BIRU: {
+              warna: 'BIRU',
+              boxClass: 'bg-sky-50 border-sky-300 text-sky-950',
+              badgeClass: 'bg-sky-600 text-white',
+              pillClass: 'bg-sky-600 text-white'
+            },
+            KUNING: {
+              warna: 'KUNING',
+              boxClass: 'bg-amber-50 border-amber-300 text-amber-950',
+              badgeClass: 'bg-amber-400 text-amber-950',
+              pillClass: 'bg-amber-400 text-amber-950'
+            },
+            MERAH: {
+              warna: 'MERAH',
+              boxClass: 'bg-rose-50 border-rose-300 text-rose-950',
+              badgeClass: 'bg-rose-600 text-white',
+              pillClass: 'bg-rose-600 text-white'
+            },
+            HIJAU: {
+              warna: 'HIJAU',
+              boxClass: 'bg-emerald-50 border-emerald-300 text-emerald-950',
+              badgeClass: 'bg-emerald-600 text-white',
+              pillClass: 'bg-emerald-600 text-white'
+            }
+          };
+
+          if (
+            this.form.kategori === 'Siswa Diklat' ||
+            tujuan.includes('SISWA DIKLAT') ||
+            tujuan.includes('RAPAT') ||
+            tujuan.includes('MEETING') ||
+            tujuan.includes('KOORDINASI') ||
+            tujuan.includes('PENGIRIMAN') ||
+            tujuan.includes('DOKUMEN') ||
+            tujuan.includes('PAKET') ||
+            tujuan.includes('BARANG') ||
+            tujuan.includes('TAMU INAP') ||
+            tujuan.includes('MENGINAP')
+          ) {
+            return styles.BIRU;
+          }
+
+          if (
+            tujuan.includes('AUDIT') ||
+            tujuan.includes('SURVEY') ||
+            tujuan.includes('SURVEI') ||
+            tujuan.includes('UJI')
+          ) {
+            return styles.MERAH;
+          }
+
+          if (
+            tujuan.includes('MAINTENANCE') ||
+            tujuan.includes('PERBAIKAN') ||
+            tujuan.includes('PKL') ||
+            tujuan.includes('MAGANG') ||
+            tujuan.includes('KONSTRUKSI') ||
+            tujuan.includes('LIMBAH')
+          ) {
+            return styles.KUNING;
+          }
+
+          return styles.HIJAU;
+        },
+
+        getBidangText(row) {
+          if (!row) return '';
+          const raw = row.Bidang ?? row.bidang ?? row.BIDANG ?? '';
+          const clean = String(raw).trim();
+          if (clean && clean !== '-') return clean.toUpperCase();
+          if (String(row.Kategori_Tamu || '').trim().toUpperCase() === 'SISWA DIKLAT') {
+            return 'PEMBELAJARAN';
+          }
+          return '';
+        },
+
+        getWarnaKartuText(row) {
+          if (!row) return '';
+          const raw = row.Warna_Kartu ?? row.warna_kartu ?? row.WARNA_KARTU ?? '';
+          const clean = String(raw).trim();
+          if (clean && clean !== '-') return clean.toUpperCase();
+          return '';
+        },
+
+        getKeteranganText(row) {
+          if (!row) return '';
+          const raw = row.Keterangan ?? row.keterangan ?? row.KETERANGAN ?? '';
+          const clean = String(raw).trim();
+          return clean && clean !== '-' ? clean : '';
+        },
+
+        getKartuPillClass(warna) {
+          const w = String(warna || '').toUpperCase();
+          if (w === 'BIRU') return 'bg-sky-100 text-sky-800 border border-sky-200';
+          if (w === 'MERAH') return 'bg-rose-100 text-rose-800 border border-rose-200';
+          if (w === 'KUNING') return 'bg-amber-100 text-amber-900 border border-amber-200';
+          if (w === 'HIJAU') return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+          return 'bg-slate-100 text-slate-700';
+        },
+
+        formatWITA(val) {
+          if (!val) return '-';
+          const str = String(val).trim();
+          if (/^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}$/.test(str)) {
+            return str;
+          }
+          const d = new Date(str);
+          if (!isNaN(d.getTime())) {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Asia/Makassar',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hour12: false
+            }).formatToParts(d);
+            const map = {};
+            parts.forEach(p => map[p.type] = p.value);
+            const hr = map.hour === '24' ? '00' : map.hour;
+            return `${map.year}-${map.month}-${map.day} ${hr}:${map.minute}:${map.second}`;
+          }
+          return str;
+        },
+
+        async initApp() {
+          lucide.createIcons();
+          this.$watch('visitorCardRecommendation', (val) => {
+            this.form.warnaKartu = val ? val.warna : '';
+            this.$nextTick(() => lucide.createIcons());
+          });
+          await this.fetchData();
+        },
+
+        toggleSidebar() {
+          this.sidebarCollapsed = !this.sidebarCollapsed;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        switchMenu(id) {
+          if (this.cameraActive) this.stopCamera();
+          this.activeMenu = id;
+          if (id === 'checkin') {
+            this.$nextTick(() => {
+              this.initDropdowns();
+              lucide.createIcons();
+            });
+          }
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        async fetchData() {
+          this.loading = true;
+          this.loadingText = 'Menyinkronkan database...';
+          try {
+            const res = await fetch(`${GAS_URL}?action=getInitData&t=${Date.now()}`);
+            const json = await res.json();
+            if (json.status === 'success') {
+              this.db = json;
+              this.backendOutdated = json.version !== 'v4-keterangan-dashboard';
+              if (this.activeMenu === 'checkin') this.initDropdowns();
+            }
+          } catch (e) {
+            alert('Gagal terhubung ke Google Apps Script. Pastikan URL benar dan akses diset ke Anyone.');
+          }
+          this.loading = false;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        initDropdowns() {
+          if (this.tsInstitusi) this.tsInstitusi.destroy();
+          this.tsInstitusi = new TomSelect('#select-institusi', {
+            create: true,
+            valueField: 'Nama_Institusi',
+            labelField: 'Nama_Institusi',
+            searchField: ['Nama_Institusi', 'Jenis_Institusi'],
+            options: this.db.institusi || [],
+            render: {
+              option: (data, escape) => `<div class="py-1">
+                <div class="font-medium text-slate-800">${escape(data.Nama_Institusi)}</div>
+                <div class="text-[11px] text-slate-400">${escape(data.Jenis_Institusi || 'Baru')}</div>
+              </div>`,
+              option_create: (data, escape) => `<div class="create px-3 py-1.5 text-xs text-indigo-700 font-medium">+ Tambah institusi baru: <strong>${escape(data.input)}</strong></div>`
+            },
+            onOptionAdd: (val) => {
+              this.form.institusi = String(val).toUpperCase();
+              this.form.isNewInstitusi = true;
+              this.form.jenisInstitusi = '';
+            },
+            onChange: (val) => {
+              const cleanVal = String(val || '').trim();
+              this.form.institusi = cleanVal.toUpperCase();
+              const found = (this.db.institusi || []).find(i => String(i.Nama_Institusi || '').trim().toUpperCase() === cleanVal.toUpperCase());
+              if (found) {
+                this.form.isNewInstitusi = false;
+                this.form.jenisInstitusi = found.Jenis_Institusi || '';
+              } else if (cleanVal !== '') {
+                this.form.isNewInstitusi = true;
+                this.form.jenisInstitusi = '';
+              } else {
+                this.form.isNewInstitusi = false;
+                this.form.jenisInstitusi = '';
+              }
+            }
+          });
+
+          if (this.tsTujuan) this.tsTujuan.destroy();
+          const uniqueTujuanMap = new Map();
+          (this.db.tujuan || []).forEach(t => {
+            const key = String(t.Tujuan_Kunjungan || '').trim().toUpperCase();
+            if (key && !uniqueTujuanMap.has(key)) {
+              uniqueTujuanMap.set(key, { Tujuan_Kunjungan: key });
+            }
+          });
+          const tujuanOptions = Array.from(uniqueTujuanMap.values());
+
+          this.tsTujuan = new TomSelect('#select-tujuan', {
+            create: true,
+            valueField: 'Tujuan_Kunjungan',
+            labelField: 'Tujuan_Kunjungan',
+            searchField: ['Tujuan_Kunjungan'],
+            options: tujuanOptions,
+            render: {
+              option: (data, escape) => `<div class="py-1 font-medium text-slate-800">${escape(data.Tujuan_Kunjungan)}</div>`,
+              option_create: (data, escape) => `<div class="create px-3 py-1.5 text-xs text-indigo-700 font-medium">+ Tambah tujuan baru: <strong>${escape(data.input)}</strong></div>`
+            },
+            onOptionAdd: (val) => {
+              this.form.tujuan = String(val).toUpperCase();
+              this.form.isNewTujuan = true;
+            },
+            onChange: (val) => {
+              const cleanVal = String(val || '').trim().toUpperCase();
+              this.form.tujuan = cleanVal;
+              const found = tujuanOptions.find(t => t.Tujuan_Kunjungan === cleanVal);
+              this.form.isNewTujuan = !found && cleanVal !== '';
+            }
+          });
+
+          if (this.tsSiswa) this.tsSiswa.destroy();
+          this.tsSiswa = new TomSelect('#select-siswa', {
+            create: false,
+            valueField: 'Nama_Siswa',
+            labelField: 'Nama_Siswa',
+            searchField: ['Nama_Siswa', 'NIS_NIP', 'Judul_Pembelajaran'],
+            options: this.db.siswa || [],
+            render: {
+              option: (data, escape) => `<div class="py-1">
+                <div class="font-medium text-slate-800">${escape(data.Nama_Siswa)} <span class="text-xs text-slate-400">(${escape(data.NIS_NIP || '-')})</span></div>
+                <div class="text-[11px] text-indigo-600">${escape(data.Judul_Pembelajaran || '-')}</div>
+              </div>`
+            },
+            onChange: (val) => {
+              const s = (this.db.siswa || []).find(item => item.Nama_Siswa === val);
+              if (s) {
+                this.form.nama = s.Nama_Siswa;
+                this.form.institusi = s.Asal_Institusi;
+                this.form.nomorId = s.NIS_NIP;
+                this.form.jenisId = 'KARTU PELAJAR';
+                this.form.judulPembelajaran = s.Judul_Pembelajaran || '-';
+                this.form.bidang = 'PEMBELAJARAN';
+                this.form.tujuan = s.Judul_Pembelajaran
+                  ? `SISWA DIKLAT - ${String(s.Judul_Pembelajaran).toUpperCase()}`
+                  : 'SISWA DIKLAT';
+                if (s.No_HP) this.form.noHp = String(s.No_HP);
+              }
+            }
+          });
+        },
+
+        setKategori(kat) {
+          this.form.kategori = kat;
+          this.form.nama = '';
+          this.form.institusi = '';
+          this.form.jenisInstitusi = '';
+          this.form.bidang = kat === 'Siswa Diklat' ? 'PEMBELAJARAN' : '';
+          this.form.keterangan = '';
+          this.form.judulPembelajaran = '';
+          this.form.isNewInstitusi = false;
+          this.form.isNewTujuan = false;
+          this.form.tujuan = kat === 'Siswa Diklat' ? 'SISWA DIKLAT' : '';
+          this.$nextTick(() => {
+            this.initDropdowns();
+            lucide.createIcons();
+          });
+        },
+
+        async startCamera() {
+          try {
+            this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+            this.$refs.video.srcObject = this.stream;
+            this.cameraActive = true;
+            this.$nextTick(() => lucide.createIcons());
+          } catch (e) {
+            alert('Tidak dapat mengakses kamera: ' + e.message + '. Silakan gunakan tombol "Unggah Foto".');
+          }
+        },
+
+        stopCamera() {
+          if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop());
+            this.stream = null;
+          }
+          this.cameraActive = false;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        capturePhoto() {
+          const video = this.$refs.video;
+          const canvas = document.createElement('canvas');
+          canvas.width = 480;
+          canvas.height = 360;
+          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+          this.form.foto = canvas.toDataURL('image/jpeg', 0.75);
+          this.stopCamera();
+        },
+
+        handlePhotoUpload(event) {
+          const file = event.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            alert('File harus berupa gambar (JPG, PNG, WEBP).');
+            event.target.value = '';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const maxW = 480;
+              const maxH = 360;
+              let width = img.width;
+              let height = img.height;
+
+              if (width > height) {
+                if (width > maxW) {
+                  height = Math.round((height * maxW) / width);
+                  width = maxW;
+                }
+              } else {
+                if (height > maxH) {
+                  width = Math.round((width * maxH) / height);
+                  height = maxH;
+                }
+              }
+
+              canvas.width = width;
+              canvas.height = height;
+              canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+              this.form.foto = canvas.toDataURL('image/jpeg', 0.75);
+              this.$nextTick(() => lucide.createIcons());
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        },
+
+        clearPhoto() {
+          this.form.foto = '';
+          if (this.$refs.photoInput) this.$refs.photoInput.value = '';
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        async submitCheckin() {
+          if (!this.form.nama || !this.form.institusi || !this.form.tujuan) {
+            alert('Pastikan Nama, Institusi, dan Tujuan Kunjungan sudah terisi.');
+            return;
+          }
+          if (!this.form.bidang) {
+            alert('Silakan pilih Bidang tujuan kunjungan terlebih dahulu.');
+            return;
+          }
+          if (this.form.kategori === 'Umum' && this.form.isNewInstitusi && !this.form.jenisInstitusi) {
+            alert('Anda menambahkan institusi baru. Silakan pilih Jenis Institusi terlebih dahulu.');
+            return;
+          }
+          if (!this.form.foto) {
+            alert('Foto pengunjung wajib diisi! Silakan ambil foto dari kamera atau unggah file foto terlebih dahulu.');
+            const el = document.getElementById('photo-section');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
+
+          this.form.warnaKartu = this.visitorCardRecommendation ? this.visitorCardRecommendation.warna : 'HIJAU';
+
+          this.loading = true;
+          this.loadingText = 'Mengunggah foto ke Google Drive & menyimpan check-in...';
+          try {
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'checkin', payload: this.form })
+            });
+            const json = await res.json();
+            if (json.status === 'success') {
+              alert('Check-In Berhasil & Foto Tersimpan di Google Drive!');
+              this.form = {
+                kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
+                noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
+                rombongan: 1, kendaraan: 'Motor', platNomor: '',
+                tujuan: '', bidang: '', keterangan: '', warnaKartu: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
+              };
+              if (this.$refs.photoInput) this.$refs.photoInput.value = '';
+              await this.fetchData();
+              this.switchMenu('pengunjung');
+            } else {
+              alert('Gagal menyimpan: ' + (json.message || 'Unknown error'));
+            }
+          } catch (e) {
+            alert('Terjadi kesalahan saat menyimpan: ' + e.message);
+          }
+          this.loading = false;
+        },
+
+        async doCheckout(id) {
+          if (!confirm('Konfirmasi checkout pengunjung ini?')) return;
+          this.loading = true;
+          this.loadingText = 'Memproses checkout...';
+          await fetch(GAS_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'checkout', id: id })
+          });
+          await this.fetchData();
+          this.loading = false;
+        },
+
+        generateWaLink(row, type) {
+          let phone = String(row.No_HP).replace(/\D/g, '');
+          if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+          const waktuIn = this.formatWITA(row.Waktu_Checkin);
+          const waktuOut = this.formatWITA(row.Waktu_Checkout);
+          const bidangTxt = this.getBidangText(row);
+          const ketTxt = this.getKeteranganText(row);
+          const kartuTxt = this.getWarnaKartuText(row);
+          const fotoUrl = String(row.Foto_Base64 || '').startsWith('http') ? row.Foto_Base64 : '';
+          
+          let msg = '';
+          if (type === 'checkin') {
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${bidangTxt ? '\n• Bidang: ' + bidangTxt : ''}${ketTxt ? '\n• Keterangan: ' + ketTxt : ''}${kartuTxt ? '\n• Kartu Visitor: ' + kartuTxt : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})${fotoUrl ? '\n• Foto Kunjungan: ' + fotoUrl : ''}\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+          } else {
+            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n\nSemoga selamat sampai tujuan!`;
+          }
+          return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+        },
+
+        exportCSV() {
+          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Keterangan', 'Warna Kartu', 'Link Foto Drive'];
+          const rows = this.filteredVisitors.map(r => [
+            r.ID_Kunjungan,
+            this.formatWITA(r.Waktu_Checkin),
+            r.Waktu_Checkout ? this.formatWITA(r.Waktu_Checkout) : '-',
+            r.Status,
+            r.Kategori_Tamu,
+            `"${r.Nama}"`,
+            r.Jenis_ID,
+            `"${r.Nomor_ID}"`,
+            `"${r.No_HP}"`,
+            r.Email,
+            `"${r.Institusi}"`,
+            r.Jml_Rombongan,
+            r.Kendaraan,
+            r.Plat_Nomor,
+            `"${r.Tujuan}"`,
+            `"${this.getBidangText(r) || '-'}"`,
+            `"${this.getKeteranganText(r) || '-'}"`,
+            `"${this.getWarnaKartuText(r) || '-'}"`,
+            `"${String(r.Foto_Base64 || '').startsWith('http') ? r.Foto_Base64 : '-'}"`
+          ]);
+          const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+          const link = document.createElement('a');
+          link.setAttribute('href', encodeURI(csvContent));
+          link.setAttribute('download', `Data_Pengunjung_UPDL_BJB_${this.todayStr}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        },
+
+        get todayVisitors() {
+          return (this.db.pengunjung || []).filter(p => this.formatWITA(p.Waktu_Checkin).startsWith(this.todayStr));
+        },
+
+        get stats() {
+          const list = this.todayVisitors;
+          const totalOrang = list.reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
+
+          const motorHariIni = list.filter(i => i.Kendaraan === 'Motor').length;
+          const mobilHariIni = list.filter(i => i.Kendaraan === 'Mobil').length;
+
+          const aktifList = list.filter(i => i.Status === 'AKTIF');
+          // 1. Pengunjung Aktif: total seluruh rombongan yang masih AKTIF hari ini
+          const pengunjungAktif = aktifList.reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
+          // 4. Kunjungan Hari Ini: jumlah seluruh check-in / perwakilan yang masuk hari ini (aktif + selesai)
+          const kunjunganHariIni = list.length;
+
+          const motorAktif = aktifList.filter(i => i.Kendaraan === 'Motor').length;
+          const mobilAktif = aktifList.filter(i => i.Kendaraan === 'Mobil').length;
+          const checkout = list.filter(i => i.Status === 'SELESAI').length;
+
+          return {
+            pengunjungAktif: pengunjungAktif,
+            kendaraanAktif: motorAktif + mobilAktif,
+            rincianKendaraanAktif: `${mobilAktif} Mobil, ${motorAktif} Motor`,
+            checkout: checkout,
+            kunjunganHariIni: kunjunganHariIni,
+            totalHariIni: totalOrang,
+            kendaraanHariIni: motorHariIni + mobilHariIni,
+            rincianKendaraanHariIni: `${mobilHariIni} Mobil, ${motorHariIni} Motor`
+          };
+        },
+
+        get filteredVisitors() {
+          return (this.db.pengunjung || []).filter(p => {
+            const tgl = this.formatWITA(p.Waktu_Checkin).split(' ')[0];
+            if (this.filter.startDate && tgl < this.filter.startDate) return false;
+            if (this.filter.endDate && tgl > this.filter.endDate) return false;
+            if (this.filter.status !== 'ALL' && p.Status !== this.filter.status) return false;
+            if (this.filter.search) {
+              const q = this.filter.search.toLowerCase();
+              const matchNama = String(p.Nama || '').toLowerCase().includes(q);
+              const matchInst = String(p.Institusi || '').toLowerCase().includes(q);
+              const matchBidang = this.getBidangText(p).toLowerCase().includes(q);
+              const matchKet = this.getKeteranganText(p).toLowerCase().includes(q);
+              if (!matchNama && !matchInst && !matchBidang && !matchKet) return false;
+            }
+            return true;
+          }).reverse();
+        },
+
+        get filteredInstitusi() {
+          const list = this.db.institusi || [];
+          if (!this.searchInstitusi) return list;
+          const q = this.searchInstitusi.toLowerCase();
+          return list.filter(i =>
+            String(i.Nama_Institusi || '').toLowerCase().includes(q) ||
+            String(i.Jenis_Institusi || '').toLowerCase().includes(q)
+          );
+        },
+
+        get filteredTujuan() {
+          const list = this.db.tujuan || [];
+          const uniqueMap = new Map();
+          list.forEach(t => {
+            const key = String(t.Tujuan_Kunjungan || '').trim().toUpperCase();
+            if (key && !uniqueMap.has(key)) {
+              uniqueMap.set(key, { ID: t.ID, Tujuan_Kunjungan: key });
+            }
+          });
+          const uniqueList = Array.from(uniqueMap.values());
+          if (!this.searchTujuan) return uniqueList;
+          const q = this.searchTujuan.toLowerCase();
+          return uniqueList.filter(t =>
+            String(t.Tujuan_Kunjungan || '').toLowerCase().includes(q)
+          );
+        },
+
+        get filteredSiswa() {
+          const list = this.db.siswa || [];
+          if (!this.searchSiswa) return list;
+          const q = this.searchSiswa.toLowerCase();
+          return list.filter(s =>
+            String(s.NIS_NIP || '').toLowerCase().includes(q) ||
+            String(s.Nama_Siswa || '').toLowerCase().includes(q) ||
+            String(s.Asal_Institusi || '').toLowerCase().includes(q) ||
+            String(s.Judul_Pembelajaran || '').toLowerCase().includes(q)
+          );
+        }
+      }
+    }
+  </script>
+</body>
+</html>
