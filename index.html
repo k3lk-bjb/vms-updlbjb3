@@ -17,16 +17,74 @@
     [x-cloak] { display: none !important; }
     .ts-control { border-radius: 0.5rem !important; padding: 0.5rem 0.75rem !important; border-color: #cbd5e1 !important; }
     @media print {
+      @page {
+        size: landscape;
+        margin: 10mm;
+      }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      body { background: white !important; }
+      html, body {
+        background: white !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      main {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      .print-stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        margin-bottom: 14px !important;
+      }
+      .print-stats-grid > div {
+        padding: 8px 10px !important;
+        box-shadow: none !important;
+      }
+      .print-stats-grid p.text-3xl {
+        font-size: 1.25rem !important;
+        line-height: 1.5rem !important;
+        margin-top: 4px !important;
+      }
+      .print-table-wrapper {
+        overflow: visible !important;
+        width: 100% !important;
+      }
+      .print-table {
+        width: 100% !important;
+        table-layout: auto !important;
+        font-size: 10px !important;
+        border-collapse: collapse !important;
+      }
+      .print-table th,
+      .print-table td {
+        padding: 6px 8px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        vertical-align: top !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+      }
+      .print-table th {
+        background-color: #f8fafc !important;
+        font-size: 9px !important;
+      }
+      .print-col-nowrap {
+        white-space: nowrap !important;
+      }
     }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased" x-data="vmsApp()" x-init="initApp()">
 
   <!-- Loading Overlay -->
-  <div x-show="loading" x-cloak class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center">
+  <div x-show="loading" x-cloak class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center no-print">
     <div class="bg-white px-6 py-4 rounded-xl shadow-lg flex items-center gap-3">
       <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
       <span class="font-medium text-sm text-slate-700" x-text="loadingText">Memuat data...</span>
@@ -108,19 +166,19 @@
           </button>
         </div>
 
-        <div class="hidden print-only mb-6 border-b pb-4">
+        <div class="hidden print-only mb-4 border-b pb-3">
           <div class="flex items-center gap-3">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-10 h-10 object-contain" />
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-9 h-9 object-contain" />
             <div>
-              <h1 class="text-xl font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
-              <p class="text-sm text-slate-600" x-text="'Tanggal Cetak: ' + todayStr + ' (WITA)'"></p>
+              <h1 class="text-base font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
+              <p class="text-xs text-slate-600" x-text="'Tanggal Kunjungan: ' + todayStr + ' (WITA / GMT+8)'"></p>
             </div>
           </div>
         </div>
 
         <!-- 6 Kartu Statistik Dashboard -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
-          <!-- 1. Pengunjung Aktif (Seluruh rombongan aktif sebelum checkout) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8 print-stats-grid">
+          <!-- 1. Pengunjung Aktif -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Pengunjung Aktif</p>
             <p class="text-3xl font-bold text-amber-600 mt-2" x-text="stats.pengunjungAktif"></p>
@@ -141,7 +199,7 @@
             <p class="text-xs text-slate-400 mt-1">Kunjungan selesai hari ini</p>
           </div>
 
-          <!-- 4. Kunjungan Hari Ini (Jumlah perwakilan yang melakukan check-in hari ini) -->
+          <!-- 4. Kunjungan Hari Ini -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Kunjungan Hari Ini</p>
             <p class="text-3xl font-bold text-violet-600 mt-2" x-text="stats.kunjunganHariIni"></p>
@@ -163,12 +221,12 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-table-wrapper">
           <div class="px-6 py-4 border-b border-slate-100">
             <h3 class="font-semibold text-slate-800">Resume Tamu Hari Ini (WITA)</h3>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+          <div class="overflow-x-auto print-table-wrapper">
+            <table class="w-full text-left text-sm print-table">
               <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>
                   <th class="px-6 py-3">Waktu Masuk</th>
@@ -182,7 +240,7 @@
               <tbody class="divide-y divide-slate-100">
                 <template x-for="row in todayVisitors" :key="row.ID_Kunjungan">
                   <tr>
-                    <td class="px-6 py-3 whitespace-nowrap font-mono text-xs" x-text="formatWITA(row.Waktu_Checkin)"></td>
+                    <td class="px-6 py-3 whitespace-nowrap font-mono text-xs print-col-nowrap" x-text="formatWITA(row.Waktu_Checkin)"></td>
                     <td class="px-6 py-3 font-medium">
                       <span x-text="row.Nama"></span>
                       <span class="block text-xs text-slate-400" x-text="row.Kategori_Tamu + ' (' + row.Jml_Rombongan + ' org)'"></span>
@@ -202,9 +260,9 @@
                       </div>
                     </td>
                     <td class="px-6 py-3" x-text="row.Kendaraan + (row.Plat_Nomor !== '-' ? ' (' + row.Plat_Nomor + ')' : '')"></td>
-                    <td class="px-6 py-3">
+                    <td class="px-6 py-3 print-col-nowrap">
                       <span :class="row.Status === 'AKTIF' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'"
-                        class="px-2.5 py-0.5 rounded-full text-xs font-medium" x-text="row.Status"></span>
+                        class="px-2.5 py-0.5 rounded-full text-xs font-medium inline-block" x-text="row.Status"></span>
                     </td>
                   </tr>
                 </template>
@@ -1303,9 +1361,7 @@
           const mobilHariIni = list.filter(i => i.Kendaraan === 'Mobil').length;
 
           const aktifList = list.filter(i => i.Status === 'AKTIF');
-          // 1. Pengunjung Aktif: total seluruh rombongan yang masih AKTIF hari ini
           const pengunjungAktif = aktifList.reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
-          // 4. Kunjungan Hari Ini: jumlah seluruh check-in / perwakilan yang masuk hari ini (aktif + selesai)
           const kunjunganHariIni = list.length;
 
           const motorAktif = aktifList.filter(i => i.Kendaraan === 'Motor').length;
