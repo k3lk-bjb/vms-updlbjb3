@@ -156,14 +156,27 @@
 
       <!-- ==================== 1. DASHBOARD ==================== -->
       <section x-show="activeMenu === 'dashboard'" x-cloak>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Dashboard Operasional</h2>
             <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan VMS UPDL BJB tanggal ' + todayStr + ' (WITA / GMT+8)'"></p>
           </div>
-          <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
-            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rekap Hari Ini
-          </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Real-Time Clock Counter (WITA / GMT+8) -->
+            <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold font-mono text-slate-900 leading-none tracking-tight" x-text="clockTime + ' WITA'"></div>
+                <div class="text-[11px] text-slate-500 mt-1 leading-none" x-text="clockDate"></div>
+              </div>
+            </div>
+
+            <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition shadow-sm">
+              <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rekap Hari Ini
+            </button>
+          </div>
         </div>
 
         <div class="hidden print-only mb-4 border-b pb-3">
@@ -171,7 +184,7 @@
             <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-9 h-9 object-contain" />
             <div>
               <h1 class="text-base font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
-              <p class="text-xs text-slate-600" x-text="'Tanggal Kunjungan: ' + todayStr + ' (WITA / GMT+8)'"></p>
+              <p class="text-xs text-slate-600" x-text="'Tanggal Kunjungan: ' + todayStr + ' • Waktu Cetak: ' + clockTime + ' WITA'"></p>
             </div>
           </div>
         </div>
@@ -277,9 +290,21 @@
 
       <!-- ==================== 2. FORM CHECKIN ==================== -->
       <section x-show="activeMenu === 'checkin'" x-cloak>
-        <div class="mb-6">
-          <h2 class="text-2xl font-bold text-slate-900">Form Check-In Pengunjung</h2>
-          <p class="text-sm text-slate-500">Lengkapi data tamu dan foto pengunjung sebelum memasuki area UPDL BJB.</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Form Check-In Pengunjung</h2>
+            <p class="text-sm text-slate-500">Lengkapi data tamu dan foto pengunjung sebelum memasuki area UPDL BJB.</p>
+          </div>
+          <!-- Real-Time Clock Counter (WITA / GMT+8) -->
+          <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2.5 self-start sm:self-auto">
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold font-mono text-slate-900 leading-none tracking-tight" x-text="clockTime + ' WITA'"></div>
+              <div class="text-[11px] text-slate-500 mt-1 leading-none" x-text="clockDate"></div>
+            </div>
+          </div>
         </div>
 
         <form @submit.prevent="submitCheckin" class="bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
@@ -542,14 +567,27 @@
 
       <!-- ==================== 3. DATA PENGUNJUNG ==================== -->
       <section x-show="activeMenu === 'pengunjung'" x-cloak>
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Database Pengunjung</h2>
             <p class="text-sm text-slate-500">Kelola status checkout, lihat foto Google Drive, kirim notifikasi WA, dan export laporan (WITA / GMT+8).</p>
           </div>
-          <button @click="exportCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
-            <i data-lucide="download" class="w-4 h-4"></i> Export Excel (CSV)
-          </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Real-Time Clock Counter (WITA / GMT+8) -->
+            <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold font-mono text-slate-900 leading-none tracking-tight" x-text="clockTime + ' WITA'"></div>
+                <div class="text-[11px] text-slate-500 mt-1 leading-none" x-text="clockDate"></div>
+              </div>
+            </div>
+
+            <button @click="exportCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Export Excel (CSV)
+            </button>
+          </div>
         </div>
 
         <div class="bg-white p-4 rounded-xl border border-slate-200 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -797,6 +835,9 @@
         loadingText: 'Memuat data...',
         cameraActive: false,
         stream: null,
+        clockTime: '',
+        clockDate: '',
+        clockTimer: null,
         todayStr: new Intl.DateTimeFormat('en-CA', {
           timeZone: 'Asia/Makassar',
           year: 'numeric',
@@ -841,6 +882,36 @@
         tsInstitusi: null,
         tsTujuan: null,
         tsSiswa: null,
+
+        updateClock() {
+          const now = new Date();
+          this.todayStr = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Makassar',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).format(now);
+
+          const timeParts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Makassar',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+          }).formatToParts(now);
+          const tMap = {};
+          timeParts.forEach(p => tMap[p.type] = p.value);
+          const hr = tMap.hour === '24' ? '00' : tMap.hour;
+          this.clockTime = `${hr}:${tMap.minute}:${tMap.second}`;
+
+          this.clockDate = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Makassar',
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+          }).format(now);
+        },
 
         extractDriveFileId(val) {
           const str = String(val || '').trim();
@@ -999,6 +1070,8 @@
         },
 
         async initApp() {
+          this.updateClock();
+          this.clockTimer = setInterval(() => this.updateClock(), 1000);
           lucide.createIcons();
           this.$watch('visitorCardRecommendation', (val) => {
             this.form.warnaKartu = val ? val.warna : '';
