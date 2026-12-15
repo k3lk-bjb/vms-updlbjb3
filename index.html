@@ -1390,8 +1390,9 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
+        // Export CSV tanpa kolom Jenis ID dan No ID (kepatuhan UU PDP)
         exportCSV() {
-          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'Jenis ID', 'No ID', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Keterangan', 'Warna Kartu', 'Link Foto Drive'];
+          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Keterangan', 'Warna Kartu', 'Link Foto Drive'];
           const rows = this.filteredVisitors.map(r => [
             r.ID_Kunjungan,
             this.formatWITA(r.Waktu_Checkin),
@@ -1399,8 +1400,6 @@
             r.Status,
             r.Kategori_Tamu,
             `"${r.Nama}"`,
-            r.Jenis_ID,
-            `"${r.Nomor_ID}"`,
             `"${r.No_HP}"`,
             r.Email,
             `"${r.Institusi}"`,
