@@ -150,7 +150,7 @@
         <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5"></i>
         <div>
           <p class="font-bold">Perhatian: Google Apps Script Belum Di-Deploy ke Versi Baru!</p>
-          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar kolom <strong>Keterangan</strong> tersimpan di database.</p>
+          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar pembaruan backend tersinkronisasi.</p>
         </div>
       </div>
 
@@ -242,7 +242,7 @@
             <table class="w-full text-left text-sm print-table">
               <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>
-                  <th class="px-6 py-3">Waktu Masuk</th>
+                  <th class="px-6 py-3">Waktu</th>
                   <th class="px-6 py-3">Nama / Kategori</th>
                   <th class="px-6 py-3">Institusi</th>
                   <th class="px-6 py-3">Tujuan, Bidang & Kartu</th>
@@ -253,7 +253,15 @@
               <tbody class="divide-y divide-slate-100">
                 <template x-for="row in todayVisitors" :key="row.ID_Kunjungan">
                   <tr>
-                    <td class="px-6 py-3 whitespace-nowrap font-mono text-xs print-col-nowrap" x-text="formatWITA(row.Waktu_Checkin)"></td>
+                    <td class="px-6 py-3 whitespace-nowrap font-mono text-xs print-col-nowrap">
+                      <div class="font-semibold text-slate-800" x-text="'In : ' + formatWITA(row.Waktu_Checkin)"></div>
+                      <div class="text-slate-500 mt-0.5" x-text="row.Waktu_Checkout ? 'Out: ' + formatWITA(row.Waktu_Checkout) : 'Out: -'"></div>
+                      <div class="mt-1">
+                        <span :class="row.Waktu_Checkout ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-700 border border-amber-200'"
+                          class="inline-block px-1.5 py-0.5 rounded text-[11px] font-sans font-medium"
+                          x-text="'Lama: ' + calculateDuration(row.Waktu_Checkin, row.Waktu_Checkout)"></span>
+                      </div>
+                    </td>
                     <td class="px-6 py-3 font-medium">
                       <span x-text="row.Nama"></span>
                       <span class="block text-xs text-slate-400" x-text="row.Kategori_Tamu + ' (' + row.Jml_Rombongan + ' org)'"></span>
@@ -837,6 +845,7 @@
         stream: null,
         clockTime: '',
         clockDate: '',
+        nowMs: Date.now(),
         clockTimer: null,
         todayStr: new Intl.DateTimeFormat('en-CA', {
           timeZone: 'Asia/Makassar',
@@ -885,6 +894,7 @@
 
         updateClock() {
           const now = new Date();
+          this.nowMs = now.getTime();
           this.todayStr = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Asia/Makassar',
             year: 'numeric',
@@ -913,6 +923,33 @@
           }).format(now);
         },
 
+        // Menghitung lama kunjungan (selisih Waktu Masuk dan Waktu Keluar atau waktu berjalan)
+        calculateDuration(checkinVal, checkoutVal) {
+          const inStr = this.formatWITA(checkinVal);
+          if (!inStr || inStr === '-') return '-';
+
+          const startDate = new Date(inStr.replace(' ', 'T') + '+08:00');
+          if (isNaN(startDate.getTime())) return '-';
+
+          let endMs = this.nowMs;
+          const outStr = checkoutVal ? this.formatWITA(checkoutVal) : '';
+          if (outStr && outStr !== '-') {
+            const endDate = new Date(outStr.replace(' ', 'T') + '+08:00');
+            if (!isNaN(endDate.getTime())) {
+              endMs = endDate.getTime();
+            }
+          }
+
+          const diffMinutes = Math.max(0, Math.floor((endMs - startDate.getTime()) / 60000));
+          const hours = Math.floor(diffMinutes / 60);
+          const minutes = diffMinutes % 60;
+
+          if (hours > 0) {
+            return `${hours} jam ${minutes} mnt`;
+          }
+          return `${minutes} mnt`;
+        },
+
         extractDriveFileId(val) {
           const str = String(val || '').trim();
           const match = str.match(/\/d\/([a-zA-Z0-9_-]+)/) || str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
@@ -937,7 +974,7 @@
           return str;
         },
 
-        // Ketentuan Saran Warna Kartu Visitor
+        // Ketentuan Saran Warna Kartu Visitor Terbaru
         get visitorCardRecommendation() {
           const tujuan = String(this.form.tujuan || '').trim().toUpperCase();
           if (!tujuan) return null;
@@ -969,6 +1006,8 @@
             }
           };
 
+          // 1. BIRU: Siswa Diklat, Rapat / Meeting Koordinasi, Pengiriman Dokumen / Paket / Barang,
+          //          PKL / Magang, Tamu Inap, Pengambilan Limbah, Pgs CS / Admin
           if (
             this.form.kategori === 'Siswa Diklat' ||
             tujuan.includes('SISWA DIKLAT') ||
@@ -979,12 +1018,28 @@
             tujuan.includes('DOKUMEN') ||
             tujuan.includes('PAKET') ||
             tujuan.includes('BARANG') ||
+            tujuan.includes('PKL') ||
+            tujuan.includes('MAGANG') ||
             tujuan.includes('TAMU INAP') ||
-            tujuan.includes('MENGINAP')
+            tujuan.includes('MENGINAP') ||
+            tujuan.includes('LIMBAH') ||
+            tujuan.includes('PGS') ||
+            tujuan.includes('CS / ADMIN') ||
+            tujuan.includes('CS/ADMIN')
           ) {
             return styles.BIRU;
           }
 
+          // 2. KUNING: Maintenance / Perbaikan, Pengerjaan Konstruksi
+          if (
+            tujuan.includes('MAINTENANCE') ||
+            tujuan.includes('PERBAIKAN') ||
+            tujuan.includes('KONSTRUKSI')
+          ) {
+            return styles.KUNING;
+          }
+
+          // 3. MERAH: Audit / Survey / Uji
           if (
             tujuan.includes('AUDIT') ||
             tujuan.includes('SURVEY') ||
@@ -994,17 +1049,7 @@
             return styles.MERAH;
           }
 
-          if (
-            tujuan.includes('MAINTENANCE') ||
-            tujuan.includes('PERBAIKAN') ||
-            tujuan.includes('PKL') ||
-            tujuan.includes('MAGANG') ||
-            tujuan.includes('KONSTRUKSI') ||
-            tujuan.includes('LIMBAH')
-          ) {
-            return styles.KUNING;
-          }
-
+          // 4. HIJAU: Pribadi / Umum serta tidak terdefinisi / lainnya
           return styles.HIJAU;
         },
 
@@ -1390,7 +1435,6 @@
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
-        // Export CSV tanpa kolom Jenis ID dan No ID (kepatuhan UU PDP)
         exportCSV() {
           const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Keterangan', 'Warna Kartu', 'Link Foto Drive'];
           const rows = this.filteredVisitors.map(r => [
