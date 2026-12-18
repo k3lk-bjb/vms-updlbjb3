@@ -150,16 +150,16 @@
         <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5"></i>
         <div>
           <p class="font-bold">Perhatian: Google Apps Script Belum Di-Deploy ke Versi Baru!</p>
-          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar pembaruan backend tersinkronisasi.</p>
+          <p class="mt-0.5">Buka editor Apps Script Anda → klik <strong>Terapkan (Deploy) &gt; Kelola deployment &gt; ikon Pensil (Edit) &gt; Versi: Versi baru (New version) &gt; Terapkan</strong> agar kolom <strong>Lokasi</strong> (UPDL Banjarbaru &amp; Mess Borneo) tersimpan di database.</p>
         </div>
       </div>
 
       <!-- ==================== 1. DASHBOARD ==================== -->
       <section x-show="activeMenu === 'dashboard'" x-cloak>
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5 no-print">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Dashboard Operasional</h2>
-            <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan VMS UPDL BJB tanggal ' + todayStr + ' (WITA / GMT+8)'"></p>
+            <p class="text-sm text-slate-500" x-text="'Ringkasan kunjungan ' + dashboardLocationLabel + ' tanggal ' + todayStr + ' (WITA / GMT+8)'"></p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <!-- Real-Time Clock Counter (WITA / GMT+8) -->
@@ -174,22 +174,59 @@
             </div>
 
             <button onclick="window.print()" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition shadow-sm">
-              <i data-lucide="printer" class="w-4 h-4"></i> Cetak Rekap Hari Ini
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span x-text="'Cetak Rekap (' + dashboardLocationShort + ')'"></span>
             </button>
           </div>
         </div>
 
+        <!-- Tab Pemilih Dashboard Lokasi (UPDL Banjarbaru / Mess Borneo / Semua) -->
+        <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" @click="setDashboardLocation('UPDL BANJARBARU')"
+              :class="dashboardLocation === 'UPDL BANJARBARU' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="building" class="w-4 h-4"></i>
+              <span>Dashboard UPDL Banjarbaru</span>
+              <span :class="dashboardLocation === 'UPDL BANJARBARU' ? 'bg-indigo-500 text-white' : 'bg-slate-200 text-slate-700'"
+                class="px-2 py-0.5 rounded-full text-[11px]" x-text="locationCounts.updlAktif + ' aktif'"></span>
+            </button>
+
+            <button type="button" @click="setDashboardLocation('MESS BORNEO')"
+              :class="dashboardLocation === 'MESS BORNEO' ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="home" class="w-4 h-4"></i>
+              <span>Dashboard Mess Borneo</span>
+              <span :class="dashboardLocation === 'MESS BORNEO' ? 'bg-teal-500 text-white' : 'bg-slate-200 text-slate-700'"
+                class="px-2 py-0.5 rounded-full text-[11px]" x-text="locationCounts.borneoAktif + ' aktif'"></span>
+            </button>
+
+            <button type="button" @click="setDashboardLocation('ALL')"
+              :class="dashboardLocation === 'ALL' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Gabungan Semua Lokasi</span>
+              <span :class="dashboardLocation === 'ALL' ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-700'"
+                class="px-2 py-0.5 rounded-full text-[11px]" x-text="locationCounts.totalAktif + ' aktif'"></span>
+            </button>
+          </div>
+          <div class="text-xs text-slate-400 px-2 hidden xl:block">
+            Jarak antar lokasi: ±5 KM
+          </div>
+        </div>
+
+        <!-- Print Header -->
         <div class="hidden print-only mb-4 border-b pb-3">
           <div class="flex items-center gap-3">
             <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Logo_PLN.svg" alt="Logo PLN" class="w-9 h-9 object-contain" />
             <div>
-              <h1 class="text-base font-bold">LAPORAN REKAPITULASI PENGUNJUNG — VMS UPDL BJB</h1>
+              <h1 class="text-base font-bold" x-text="'LAPORAN REKAPITULASI PENGUNJUNG — ' + dashboardLocationLabel.toUpperCase()"></h1>
               <p class="text-xs text-slate-600" x-text="'Tanggal Kunjungan: ' + todayStr + ' • Waktu Cetak: ' + clockTime + ' WITA'"></p>
             </div>
           </div>
         </div>
 
-        <!-- 6 Kartu Statistik Dashboard -->
+        <!-- 6 Kartu Statistik Dashboard (Sesuai Lokasi Terpilih) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8 print-stats-grid">
           <!-- 1. Pengunjung Aktif -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
@@ -216,14 +253,14 @@
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Kunjungan Hari Ini</p>
             <p class="text-3xl font-bold text-violet-600 mt-2" x-text="stats.kunjunganHariIni"></p>
-            <p class="text-xs text-slate-400 mt-1">Total check-in / perwakilan hari ini</p>
+            <p class="text-xs text-slate-400 mt-1">Total check-in / perwakilan</p>
           </div>
 
           <!-- 5. Pengunjung Hari Ini -->
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500 uppercase">Pengunjung Hari Ini</p>
             <p class="text-3xl font-bold text-slate-900 mt-2" x-text="stats.totalHariIni"></p>
-            <p class="text-xs text-slate-400 mt-1">Total orang (termasuk rombongan)</p>
+            <p class="text-xs text-slate-400 mt-1">Total orang (+ rombongan)</p>
           </div>
 
           <!-- 6. Kendaraan Tamu Hari Ini -->
@@ -235,14 +272,16 @@
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print-table-wrapper">
-          <div class="px-6 py-4 border-b border-slate-100">
-            <h3 class="font-semibold text-slate-800">Resume Tamu Hari Ini (WITA)</h3>
+          <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-semibold text-slate-800" x-text="'Resume Tamu Hari Ini — ' + dashboardLocationLabel + ' (WITA)'"></h3>
+            <span class="text-xs text-slate-400" x-text="filteredDashboardVisitors.length + ' data kunjungan'"></span>
           </div>
           <div class="overflow-x-auto print-table-wrapper">
             <table class="w-full text-left text-sm print-table">
               <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>
                   <th class="px-6 py-3">Waktu</th>
+                  <th class="px-6 py-3">Lokasi</th>
                   <th class="px-6 py-3">Nama / Kategori</th>
                   <th class="px-6 py-3">Institusi</th>
                   <th class="px-6 py-3">Tujuan, Bidang & Kartu</th>
@@ -251,7 +290,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="row in todayVisitors" :key="row.ID_Kunjungan">
+                <template x-for="row in filteredDashboardVisitors" :key="row.ID_Kunjungan">
                   <tr>
                     <td class="px-6 py-3 whitespace-nowrap font-mono text-xs print-col-nowrap">
                       <div class="font-semibold text-slate-800" x-text="'In : ' + formatWITA(row.Waktu_Checkin)"></div>
@@ -261,6 +300,11 @@
                           class="inline-block px-1.5 py-0.5 rounded text-[11px] font-sans font-medium"
                           x-text="'Lama: ' + calculateDuration(row.Waktu_Checkin, row.Waktu_Checkout)"></span>
                       </div>
+                    </td>
+                    <td class="px-6 py-3 whitespace-nowrap print-col-nowrap">
+                      <span :class="getLokasiBadgeClass(getLokasiText(row))"
+                        class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold"
+                        x-text="getLokasiText(row)"></span>
                     </td>
                     <td class="px-6 py-3 font-medium">
                       <span x-text="row.Nama"></span>
@@ -287,8 +331,8 @@
                     </td>
                   </tr>
                 </template>
-                <tr x-show="todayVisitors.length === 0">
-                  <td colspan="6" class="px-6 py-8 text-center text-slate-400">Belum ada pengunjung hari ini.</td>
+                <tr x-show="filteredDashboardVisitors.length === 0">
+                  <td colspan="7" class="px-6 py-8 text-center text-slate-400" x-text="'Belum ada pengunjung hari ini di ' + dashboardLocationLabel + '.'"></td>
                 </tr>
               </tbody>
             </table>
@@ -301,7 +345,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Form Check-In Pengunjung</h2>
-            <p class="text-sm text-slate-500">Lengkapi data tamu dan foto pengunjung sebelum memasuki area UPDL BJB.</p>
+            <p class="text-sm text-slate-500">Pilih lokasi tujuan dan lengkapi data tamu sebelum memasuki area.</p>
           </div>
           <!-- Real-Time Clock Counter (WITA / GMT+8) -->
           <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2.5 self-start sm:self-auto">
@@ -316,15 +360,39 @@
         </div>
 
         <form @submit.prevent="submitCheckin" class="bg-white p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm space-y-6">
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-2">Kategori Pengunjung</label>
-            <div class="grid grid-cols-2 gap-3 max-w-md">
-              <button type="button" @click="setKategori('Umum')"
-                :class="form.kategori === 'Umum' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'"
-                class="py-2.5 px-4 border rounded-lg text-sm font-medium transition">Tamu Umum / Dinas</button>
-              <button type="button" @click="setKategori('Siswa Diklat')"
-                :class="form.kategori === 'Siswa Diklat' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'"
-                class="py-2.5 px-4 border rounded-lg text-sm font-medium transition">Siswa Diklat</button>
+          
+          <!-- Pilihan Lokasi Check-In & Kategori Pengunjung -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-4 border-b border-slate-100">
+            <!-- Lokasi Check-In -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-2">Lokasi Check-In *</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" @click="form.lokasi = 'UPDL BANJARBARU'"
+                  :class="form.lokasi === 'UPDL BANJARBARU' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'"
+                  class="py-2.5 px-3 border rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                  <i data-lucide="building" class="w-4 h-4"></i>
+                  <span>UPDL Banjarbaru</span>
+                </button>
+                <button type="button" @click="form.lokasi = 'MESS BORNEO'"
+                  :class="form.lokasi === 'MESS BORNEO' ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'"
+                  class="py-2.5 px-3 border rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+                  <i data-lucide="home" class="w-4 h-4"></i>
+                  <span>Mess Borneo</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Kategori Pengunjung -->
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-2">Kategori Pengunjung *</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" @click="setKategori('Umum')"
+                  :class="form.kategori === 'Umum' ? 'bg-slate-800 text-white border-slate-800 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'"
+                  class="py-2.5 px-3 border rounded-lg text-xs sm:text-sm font-medium transition">Tamu Umum / Dinas</button>
+                <button type="button" @click="setKategori('Siswa Diklat')"
+                  :class="form.kategori === 'Siswa Diklat' ? 'bg-slate-800 text-white border-slate-800 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'"
+                  class="py-2.5 px-3 border rounded-lg text-xs sm:text-sm font-medium transition">Siswa Diklat</button>
+              </div>
             </div>
           </div>
 
@@ -444,7 +512,7 @@
 
             <!-- 7. Field Baru: Keterangan (Tepat setelah Bidang) -->
             <div class="md:col-span-2">
-              <label class="block text-sm font-medium text-slate-700 mb-1">Keterangan <span class="text-xs font-normal text-slate-400">(Opsional — misal: bertemu PIC tertentu, nomor surat tugas, dll)</span></label>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Keterangan <span class="text-xs font-normal text-slate-400">(Opsional — misal: bertemu PIC tertentu, nomor surat tugas, nomor kamar mess, dll)</span></label>
               <input type="text" x-model="form.keterangan" @input="form.keterangan = form.keterangan.toUpperCase()"
                 placeholder="Masukkan keterangan tambahan kunjungan (jika ada)..."
                 class="w-full rounded-lg border-slate-300 border px-3.5 py-2 text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
@@ -539,35 +607,64 @@
             </div>
           </div>
 
-          <!-- Saran Warna Kartu Visitor (Muncul setelah Tujuan Kunjungan dipilih) -->
-          <div x-show="visitorCardRecommendation" x-transition
-            :class="visitorCardRecommendation ? visitorCardRecommendation.boxClass : ''"
-            class="p-4 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-              <div :class="visitorCardRecommendation ? visitorCardRecommendation.badgeClass : ''"
-                class="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
-                <i data-lucide="id-card" class="w-6 h-6"></i>
+          <!-- Saran & Konfirmasi Warna Kartu Visitor -->
+          <div x-show="visitorCardRecommendation" x-transition class="space-y-3">
+            <!-- Kotak Rekomendasi Sistem -->
+            <div :class="visitorCardRecommendation ? visitorCardRecommendation.boxClass : ''"
+              class="p-4 rounded-xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <div :class="visitorCardRecommendation ? visitorCardRecommendation.badgeClass : ''"
+                  class="w-12 h-12 rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
+                  <i data-lucide="id-card" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider opacity-80">Saran Warna Kartu Visitor</p>
+                  <p class="text-base font-extrabold tracking-tight mt-0.5"
+                    x-text="visitorCardRecommendation ? ('KARTU VISITOR WARNA ' + visitorCardRecommendation.warna) : ''"></p>
+                  <p class="text-xs mt-1 opacity-90 flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                    <span>Kartu visitor dapat disesuaikan dengan kebutuhan</span>
+                  </p>
+                </div>
               </div>
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wider opacity-80">Saran Warna Kartu Visitor</p>
-                <p class="text-base font-extrabold tracking-tight mt-0.5"
-                  x-text="visitorCardRecommendation ? ('KARTU VISITOR WARNA ' + visitorCardRecommendation.warna) : ''"></p>
-                <p class="text-xs mt-1 opacity-90 flex items-center gap-1.5">
-                  <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                  <span>Kartu visitor dapat disesuaikan dengan kebutuhan</span>
-                </p>
+              <div class="flex items-center gap-2 self-start sm:self-center">
+                <span :class="visitorCardRecommendation ? visitorCardRecommendation.pillClass : ''"
+                  class="px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm"
+                  x-text="visitorCardRecommendation ? visitorCardRecommendation.warna : ''"></span>
               </div>
             </div>
-            <div class="flex items-center gap-2 self-start sm:self-center">
-              <span :class="visitorCardRecommendation ? visitorCardRecommendation.pillClass : ''"
-                class="px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm"
-                x-text="visitorCardRecommendation ? visitorCardRecommendation.warna : ''"></span>
+
+            <!-- Field Konfirmasi Pemilihan Kartu Visitor (Wajib Dipilih) -->
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <label class="block text-sm font-semibold text-slate-800">
+                Konfirmasi Warna Kartu Visitor yang Diberikan *
+              </label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <template x-for="warna in ['BIRU', 'HIJAU', 'KUNING', 'MERAH']" :key="warna">
+                  <button type="button" @click="form.warnaKartu = warna"
+                    :class="form.warnaKartu === warna ? getKartuActiveBtnClass(warna) : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'"
+                    class="py-2 px-3 border-2 rounded-lg text-xs font-bold uppercase tracking-wide transition flex items-center justify-center gap-1.5">
+                    <span :class="getKartuDotClass(warna)" class="w-2.5 h-2.5 rounded-full"></span>
+                    <span x-text="warna"></span>
+                  </button>
+                </template>
+              </div>
+
+              <!-- Informasi Tambahan Khusus Kartu KUNING & MERAH -->
+              <div x-show="form.warnaKartu === 'KUNING' || form.warnaKartu === 'MERAH'" x-transition
+                class="p-3 bg-rose-50 border-l-4 border-rose-500 rounded-r-lg text-rose-900 text-xs flex items-start gap-2.5">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5"></i>
+                <div>
+                  <p class="font-bold">Perhatian Khusus Kartu <span x-text="form.warnaKartu"></span>:</p>
+                  <p class="mt-0.5">Pastikan sudah konfirmasi ke <strong>User terkait / TL K3LK</strong> sebelum menyerahkan kartu visitor.</p>
+                </div>
+              </div>
             </div>
           </div>
 
           <div class="pt-2 flex justify-end">
             <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg text-sm shadow-sm transition">
-              Simpan & Check-In Pengunjung
+              <span x-text="'Simpan & Check-In (' + form.lokasi + ')'"></span>
             </button>
           </div>
         </form>
@@ -578,7 +675,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-2xl font-bold text-slate-900">Database Pengunjung</h2>
-            <p class="text-sm text-slate-500">Kelola status checkout, lihat foto Google Drive, kirim notifikasi WA, dan export laporan (WITA / GMT+8).</p>
+            <p class="text-sm text-slate-500">Kelola status checkout, filter lokasi (UPDL Banjarbaru / Mess Borneo), kirim WA, dan export laporan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <!-- Real-Time Clock Counter (WITA / GMT+8) -->
@@ -598,7 +695,15 @@
           </div>
         </div>
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Lokasi Check-In</label>
+            <select x-model="filter.lokasi" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="ALL">Semua Lokasi</option>
+              <option value="UPDL BANJARBARU">UPDL Banjarbaru</option>
+              <option value="MESS BORNEO">Mess Borneo</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">Dari Tanggal</label>
             <input type="date" x-model="filter.startDate" class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
@@ -616,7 +721,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">Cari Nama / Institusi / Bidang / Ket.</label>
+            <label class="block text-xs font-medium text-slate-500 mb-1">Cari Nama / Institusi / Bidang</label>
             <input type="text" x-model="filter.search" placeholder="Ketik kata kunci..." class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
           </div>
         </div>
@@ -627,7 +732,8 @@
               <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
                 <tr>
                   <th class="px-4 py-3">Foto</th>
-                  <th class="px-4 py-3">Waktu Masuk/Keluar (WITA)</th>
+                  <th class="px-4 py-3">Waktu (WITA)</th>
+                  <th class="px-4 py-3">Lokasi</th>
                   <th class="px-4 py-3">Pengunjung</th>
                   <th class="px-4 py-3">Institusi, Tujuan, Bidang & Kartu</th>
                   <th class="px-4 py-3">Kendaraan</th>
@@ -653,6 +759,12 @@
                     <td class="px-4 py-3 text-xs whitespace-nowrap font-mono">
                       <div class="font-medium text-slate-700" x-text="'In : ' + formatWITA(row.Waktu_Checkin)"></div>
                       <div class="text-slate-400" x-text="row.Waktu_Checkout ? 'Out: ' + formatWITA(row.Waktu_Checkout) : 'Out: -'"></div>
+                      <div class="text-[11px] text-slate-500 font-sans mt-0.5" x-text="'Lama: ' + calculateDuration(row.Waktu_Checkin, row.Waktu_Checkout)"></div>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <span :class="getLokasiBadgeClass(getLokasiText(row))"
+                        class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold"
+                        x-text="getLokasiText(row)"></span>
                     </td>
                     <td class="px-4 py-3">
                       <div class="font-semibold text-slate-800" x-text="row.Nama"></div>
@@ -837,6 +949,7 @@
     function vmsApp() {
       return {
         activeMenu: 'dashboard',
+        dashboardLocation: 'UPDL BANJARBARU',
         sidebarCollapsed: false,
         backendOutdated: false,
         loading: false,
@@ -879,18 +992,49 @@
         ],
         db: { pengunjung: [], institusi: [], tujuan: [], siswa: [] },
         form: {
+          lokasi: 'UPDL BANJARBARU',
           kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
           noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
           rombongan: 1, kendaraan: 'Motor', platNomor: '',
           tujuan: '', bidang: '', keterangan: '', warnaKartu: '', isNewTujuan: false, judulPembelajaran: '', foto: ''
         },
-        filter: { startDate: '', endDate: '', status: 'ALL', search: '' },
+        filter: { lokasi: 'ALL', startDate: '', endDate: '', status: 'ALL', search: '' },
         searchInstitusi: '',
         searchTujuan: '',
         searchSiswa: '',
         tsInstitusi: null,
         tsTujuan: null,
         tsSiswa: null,
+
+        setDashboardLocation(loc) {
+          this.dashboardLocation = loc;
+          this.$nextTick(() => lucide.createIcons());
+        },
+
+        get dashboardLocationLabel() {
+          if (this.dashboardLocation === 'UPDL BANJARBARU') return 'UPDL Banjarbaru';
+          if (this.dashboardLocation === 'MESS BORNEO') return 'Mess Borneo';
+          return 'Semua Lokasi (UPDL Banjarbaru & Mess Borneo)';
+        },
+
+        get dashboardLocationShort() {
+          if (this.dashboardLocation === 'UPDL BANJARBARU') return 'UPDL Banjarbaru';
+          if (this.dashboardLocation === 'MESS BORNEO') return 'Mess Borneo';
+          return 'Semua Lokasi';
+        },
+
+        getLokasiText(row) {
+          if (!row) return 'UPDL BANJARBARU';
+          const raw = row.Lokasi ?? row.lokasi ?? row.LOKASI ?? '';
+          const clean = String(raw).trim().toUpperCase();
+          return clean || 'UPDL BANJARBARU';
+        },
+
+        getLokasiBadgeClass(lok) {
+          const l = String(lok || '').toUpperCase();
+          if (l.includes('BORNEO')) return 'bg-teal-50 text-teal-800 border border-teal-200';
+          return 'bg-indigo-50 text-indigo-800 border border-indigo-200';
+        },
 
         updateClock() {
           const now = new Date();
@@ -923,7 +1067,6 @@
           }).format(now);
         },
 
-        // Menghitung lama kunjungan (selisih Waktu Masuk dan Waktu Keluar atau waktu berjalan)
         calculateDuration(checkinVal, checkoutVal) {
           const inStr = this.formatWITA(checkinVal);
           if (!inStr || inStr === '-') return '-';
@@ -974,7 +1117,6 @@
           return str;
         },
 
-        // Ketentuan Saran Warna Kartu Visitor Terbaru
         get visitorCardRecommendation() {
           const tujuan = String(this.form.tujuan || '').trim().toUpperCase();
           if (!tujuan) return null;
@@ -1006,20 +1148,19 @@
             }
           };
 
-          // 1. BIRU: Siswa Diklat, Rapat / Meeting Koordinasi, Pengiriman Dokumen / Paket / Barang,
-          //          PKL / Magang, Tamu Inap, Pengambilan Limbah, Pgs CS / Admin
+          // 1. BIRU: Rapat/Meeting Koordinasi, Maintenance/Perbaikan, PKL/Magang, Pengerjaan Konstruksi,
+          //          Tamu Inap, Pengambilan Limbah, SISWA DIKLAT, Pgs CS / Admin
           if (
             this.form.kategori === 'Siswa Diklat' ||
             tujuan.includes('SISWA DIKLAT') ||
             tujuan.includes('RAPAT') ||
             tujuan.includes('MEETING') ||
             tujuan.includes('KOORDINASI') ||
-            tujuan.includes('PENGIRIMAN') ||
-            tujuan.includes('DOKUMEN') ||
-            tujuan.includes('PAKET') ||
-            tujuan.includes('BARANG') ||
+            tujuan.includes('MAINTENANCE') ||
+            tujuan.includes('PERBAIKAN') ||
             tujuan.includes('PKL') ||
             tujuan.includes('MAGANG') ||
+            tujuan.includes('KONSTRUKSI') ||
             tujuan.includes('TAMU INAP') ||
             tujuan.includes('MENGINAP') ||
             tujuan.includes('LIMBAH') ||
@@ -1030,27 +1171,34 @@
             return styles.BIRU;
           }
 
-          // 2. KUNING: Maintenance / Perbaikan, Pengerjaan Konstruksi
-          if (
-            tujuan.includes('MAINTENANCE') ||
-            tujuan.includes('PERBAIKAN') ||
-            tujuan.includes('KONSTRUKSI')
-          ) {
-            return styles.KUNING;
-          }
-
-          // 3. MERAH: Audit / Survey / Uji
+          // 2. KUNING: Audit / Survey / Uji
           if (
             tujuan.includes('AUDIT') ||
             tujuan.includes('SURVEY') ||
             tujuan.includes('SURVEI') ||
             tujuan.includes('UJI')
           ) {
-            return styles.MERAH;
+            return styles.KUNING;
           }
 
-          // 4. HIJAU: Pribadi / Umum serta tidak terdefinisi / lainnya
+          // 3. HIJAU: Pengiriman Dokumen / Paket / Barang, Pribadi / Umum, dan default lainnya
           return styles.HIJAU;
+        },
+
+        getKartuActiveBtnClass(warna) {
+          if (warna === 'BIRU') return 'bg-sky-600 text-white border-sky-700 shadow-sm';
+          if (warna === 'HIJAU') return 'bg-emerald-600 text-white border-emerald-700 shadow-sm';
+          if (warna === 'KUNING') return 'bg-amber-400 text-amber-950 border-amber-500 shadow-sm';
+          if (warna === 'MERAH') return 'bg-rose-600 text-white border-rose-700 shadow-sm';
+          return 'bg-slate-800 text-white border-slate-900';
+        },
+
+        getKartuDotClass(warna) {
+          if (warna === 'BIRU') return 'bg-sky-500';
+          if (warna === 'HIJAU') return 'bg-emerald-500';
+          if (warna === 'KUNING') return 'bg-amber-400';
+          if (warna === 'MERAH') return 'bg-rose-500';
+          return 'bg-slate-400';
         },
 
         getBidangText(row) {
@@ -1150,7 +1298,7 @@
             const json = await res.json();
             if (json.status === 'success') {
               this.db = json;
-              this.backendOutdated = json.version !== 'v4-keterangan-dashboard';
+              this.backendOutdated = json.version !== 'v5-multi-lokasi-bjb-borneo';
               if (this.activeMenu === 'checkin') this.initDropdowns();
             }
           } catch (e) {
@@ -1355,6 +1503,10 @@
         },
 
         async submitCheckin() {
+          if (!this.form.lokasi) {
+            alert('Silakan pilih Lokasi Check-In terlebih dahulu.');
+            return;
+          }
           if (!this.form.nama || !this.form.institusi || !this.form.tujuan) {
             alert('Pastikan Nama, Institusi, dan Tujuan Kunjungan sudah terisi.');
             return;
@@ -1374,10 +1526,13 @@
             return;
           }
 
-          this.form.warnaKartu = this.visitorCardRecommendation ? this.visitorCardRecommendation.warna : 'HIJAU';
+          if (!this.form.warnaKartu) {
+            this.form.warnaKartu = this.visitorCardRecommendation ? this.visitorCardRecommendation.warna : 'HIJAU';
+          }
+          const submittedLokasi = this.form.lokasi;
 
           this.loading = true;
-          this.loadingText = 'Mengunggah foto ke Google Drive & menyimpan check-in...';
+          this.loadingText = `Mengunggah foto ke Google Drive & menyimpan check-in (${submittedLokasi})...`;
           try {
             const res = await fetch(GAS_URL, {
               method: 'POST',
@@ -1385,8 +1540,9 @@
             });
             const json = await res.json();
             if (json.status === 'success') {
-              alert('Check-In Berhasil & Foto Tersimpan di Google Drive!');
+              alert(`Check-In di ${submittedLokasi} Berhasil & Foto Tersimpan di Google Drive!`);
               this.form = {
+                lokasi: submittedLokasi,
                 kategori: 'Umum', nama: '', jenisId: 'KTP', nomorId: '',
                 noHp: '', email: '', institusi: '', jenisInstitusi: '', isNewInstitusi: false,
                 rombongan: 1, kendaraan: 'Motor', platNomor: '',
@@ -1394,7 +1550,8 @@
               };
               if (this.$refs.photoInput) this.$refs.photoInput.value = '';
               await this.fetchData();
-              this.switchMenu('pengunjung');
+              this.dashboardLocation = submittedLokasi;
+              this.switchMenu('dashboard');
             } else {
               alert('Gagal menyimpan: ' + (json.message || 'Unknown error'));
             }
@@ -1421,6 +1578,7 @@
           if (phone.startsWith('0')) phone = '62' + phone.slice(1);
           const waktuIn = this.formatWITA(row.Waktu_Checkin);
           const waktuOut = this.formatWITA(row.Waktu_Checkout);
+          const lokasiTxt = this.getLokasiText(row);
           const bidangTxt = this.getBidangText(row);
           const ketTxt = this.getKeteranganText(row);
           const kartuTxt = this.getWarnaKartuText(row);
@@ -1428,19 +1586,22 @@
           
           let msg = '';
           if (type === 'checkin') {
-            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *UPDL BJB*.\n\n*Detail Kunjungan:*\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${bidangTxt ? '\n• Bidang: ' + bidangTxt : ''}${ketTxt ? '\n• Keterangan: ' + ketTxt : ''}${kartuTxt ? '\n• Kartu Visitor: ' + kartuTxt : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})${fotoUrl ? '\n• Foto Kunjungan: ' + fotoUrl : ''}\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih telah melakukan Check-In di *${lokasiTxt}*.\n\n*Detail Kunjungan:*\n• Lokasi: ${lokasiTxt}\n• Waktu Masuk: ${waktuIn} WITA\n• Institusi: ${row.Institusi}\n• Tujuan: ${row.Tujuan}${bidangTxt ? '\n• Bidang: ' + bidangTxt : ''}${ketTxt ? '\n• Keterangan: ' + ketTxt : ''}${kartuTxt ? '\n• Kartu Visitor: ' + kartuTxt : ''}\n• Kendaraan: ${row.Kendaraan} (${row.Plat_Nomor})${fotoUrl ? '\n• Foto Kunjungan: ' + fotoUrl : ''}\n\nHarap lapor ke resepsionis saat akan meninggalkan lokasi.`;
           } else {
-            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *UPDL BJB*.\n\n*Status: CHECK-OUT SELESAI*\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n\nSemoga selamat sampai tujuan!`;
+            msg = `Halo *${row.Nama}*,\nTerima kasih atas kunjungan Anda di *${lokasiTxt}*.\n\n*Status: CHECK-OUT SELESAI*\n• Lokasi: ${lokasiTxt}\n• Waktu Masuk: ${waktuIn} WITA\n• Waktu Keluar: ${waktuOut} WITA\n• Lama Kunjungan: ${this.calculateDuration(row.Waktu_Checkin, row.Waktu_Checkout)}\n\nSemoga selamat sampai tujuan!`;
           }
           return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         },
 
+        // Export CSV tanpa kolom Jenis ID dan No ID (kepatuhan UU PDP)
         exportCSV() {
-          const headers = ['ID', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Status', 'Kategori', 'Nama', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Keterangan', 'Warna Kartu', 'Link Foto Drive'];
+          const headers = ['ID', 'Lokasi', 'Waktu Checkin (WITA)', 'Waktu Checkout (WITA)', 'Lama Kunjungan', 'Status', 'Kategori', 'Nama', 'No HP', 'Email', 'Institusi', 'Rombongan', 'Kendaraan', 'Plat', 'Tujuan', 'Bidang', 'Keterangan', 'Warna Kartu', 'Link Foto Drive'];
           const rows = this.filteredVisitors.map(r => [
             r.ID_Kunjungan,
+            `"${this.getLokasiText(r)}"`,
             this.formatWITA(r.Waktu_Checkin),
             r.Waktu_Checkout ? this.formatWITA(r.Waktu_Checkout) : '-',
+            `"${this.calculateDuration(r.Waktu_Checkin, r.Waktu_Checkout)}"`,
             r.Status,
             r.Kategori_Tamu,
             `"${r.Nama}"`,
@@ -1469,8 +1630,28 @@
           return (this.db.pengunjung || []).filter(p => this.formatWITA(p.Waktu_Checkin).startsWith(this.todayStr));
         },
 
+        get locationCounts() {
+          const aktifToday = this.todayVisitors.filter(p => p.Status === 'AKTIF');
+          const updlAktif = aktifToday
+            .filter(p => this.getLokasiText(p) === 'UPDL BANJARBARU')
+            .reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
+          const borneoAktif = aktifToday
+            .filter(p => this.getLokasiText(p) === 'MESS BORNEO')
+            .reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
+          return {
+            updlAktif: updlAktif,
+            borneoAktif: borneoAktif,
+            totalAktif: updlAktif + borneoAktif
+          };
+        },
+
+        get filteredDashboardVisitors() {
+          if (this.dashboardLocation === 'ALL') return this.todayVisitors;
+          return this.todayVisitors.filter(p => this.getLokasiText(p) === this.dashboardLocation);
+        },
+
         get stats() {
-          const list = this.todayVisitors;
+          const list = this.filteredDashboardVisitors;
           const totalOrang = list.reduce((sum, item) => sum + (Number(item.Jml_Rombongan) || 1), 0);
 
           const motorHariIni = list.filter(i => i.Kendaraan === 'Motor').length;
@@ -1498,6 +1679,7 @@
 
         get filteredVisitors() {
           return (this.db.pengunjung || []).filter(p => {
+            if (this.filter.lokasi !== 'ALL' && this.getLokasiText(p) !== this.filter.lokasi) return false;
             const tgl = this.formatWITA(p.Waktu_Checkin).split(' ')[0];
             if (this.filter.startDate && tgl < this.filter.startDate) return false;
             if (this.filter.endDate && tgl > this.filter.endDate) return false;
@@ -1508,7 +1690,8 @@
               const matchInst = String(p.Institusi || '').toLowerCase().includes(q);
               const matchBidang = this.getBidangText(p).toLowerCase().includes(q);
               const matchKet = this.getKeteranganText(p).toLowerCase().includes(q);
-              if (!matchNama && !matchInst && !matchBidang && !matchKet) return false;
+              const matchLok = this.getLokasiText(p).toLowerCase().includes(q);
+              if (!matchNama && !matchInst && !matchBidang && !matchKet && !matchLok) return false;
             }
             return true;
           }).reverse();
